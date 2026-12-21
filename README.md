@@ -1,0 +1,60 @@
+# Aulana — MVP
+
+*Tu instituto, en orden.* Primer cliente: **English Place**.
+
+Sistema web (celular y PC) para administrar alumnos, cursos, familias, matrícula y mensualidades con promociones
+automáticas, pagos con MercadoPago, material de clase/tareas y avisos por WhatsApp. Pensado para venderse como SaaS multi-instituto.
+
+| Carpeta | Contenido |
+|---|---|
+| `docs/ARQUITECTURA.md` | Stack, modelo de datos, roles, motor de promociones, pagos, escalabilidad |
+| `docs/COSTOS.md` | Costeo de infraestructura (MVP gratis → producción → SaaS) y precio sugerido |
+| `docs/DEMO.md` | Guion para presentarle el sistema a la directora |
+| `app/` | Código (Next.js 16 + PostgreSQL) |
+
+## Correr en local
+
+Requisitos: Node 22+ y Docker.
+
+```bash
+docker run -d --name aulana-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=aulana -p 5433:5432 postgres:16-alpine
+cd app
+cp .env.example .env.local          # poner un SESSION_SECRET cualquiera
+npm install
+npm run db:seed                     # tablas + instituto demo (npm run db:seed -- --reset para empezar de cero)
+npm run dev                         # http://localhost:3000
+npm test                            # tests del motor de promociones
+```
+
+Usuarios demo (clave `demo1234`): `directora@demo.com`, `profe.ana@demo.com`, `padre@demo.com`, `alumno@demo.com`.
+
+## Publicar gratis en Vercel (para que la directora lo pruebe)
+
+```bash
+cd app
+vercel link --project aulana                  # crea el proyecto
+vercel integration add neon                   # Postgres gratis; agrega DATABASE_URL al proyecto
+# Dashboard → Storage → Create → Blob → conectar al proyecto (agrega BLOB_READ_WRITE_TOKEN)
+vercel env add SESSION_SECRET production      # valor: openssl rand -hex 32
+vercel env pull .env.local --yes
+npm run db:seed                               # carga la demo en Neon
+vercel deploy --prod
+```
+
+## Activar integraciones reales (opcional; sin esto funciona en modo demo)
+
+| Variable | Dónde se obtiene | Sin ella |
+|---|---|---|
+| `MP_ACCESS_TOKEN` | MercadoPago → Tus integraciones → Credenciales (usar las de **prueba** primero) | Botón "Simular pago" |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Meta for Developers → app WhatsApp Business | Envío simulado + link `wa.me` |
+| `WHATSAPP_TEMPLATE` | Plantilla aprobada por Meta con un parámetro `{{1}}` | Texto libre (solo funciona si la familia escribió en las últimas 24 h) |
+| `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob | Archivos en `public/uploads` (solo local) |
+
+Webhook de MercadoPago: se configura solo en cada pago (`https://TU-DOMINIO/api/mp/webhook`), requiere HTTPS (o sea, en Vercel).
+
+## Próximos pasos (después del MVP)
+
+- Generación automática de cuotas el día 1 (Vercel Schedules) y recordatorio automático de deuda.
+- Subdominio por instituto + alta self-service para venderlo a otros institutos.
+- Credenciales de MercadoPago/WhatsApp por instituto (hoy son globales por deploy).
+- Facturación electrónica (ARCA/AFIP), pagos parciales, asistencia y notas.
