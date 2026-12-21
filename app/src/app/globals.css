@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6f7fb;
+  --foreground: #171923;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f1117;
+    --foreground: #e8e9ee;
+  }
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+}
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+@layer components {
+  .card { @apply rounded-xl border border-black/10 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/5; }
+  .btn { @apply inline-flex items-center justify-center rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center rounded-lg border border-black/15 px-3 py-1.5 text-sm hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10; }
+  .input { @apply w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-white/5; }
+  .label { @apply mb-1 block text-xs font-medium opacity-70; }
+  .table { @apply w-full text-sm; }
+  .table th { @apply border-b border-black/10 px-2 py-2 text-left text-xs font-semibold uppercase opacity-60 dark:border-white/10; }
+  .table td { @apply border-b border-black/5 px-2 py-2 align-top dark:border-white/5; }
+  .badge { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }
+}

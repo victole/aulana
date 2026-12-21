@@ -1,0 +1,287 @@
+"use server";
+// All mutations. Every action checks permissions and filters by institute_id (multi-tenant isolation).
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { sql } from "./db";
+import { can, canSeeCourse, checkPassword, endSession, hashPassword, requireUser, startSession } from "./auth";
+import { PERMISSIONS } from "./permissions";
+import { buildCharges, type BillableStudent, type Kind, type Promotion } from "./pricing";
+import { createPreference, mpEnabled, saveFile, sendWhatsApp } from "./integrations";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const num = (f: FormData, k: string) => Number(f.get(k) || 0);
+const optNum = (f: FormData, k: string) => (f.get(k) ? Number(f.get(k)) : null);
+const refresh = () => revalidatePath("/", "layout");
+
+async function roleId(instituteId: number, key: string) {
+  const [r] = await sql`select id from roles where institute_id = ${instituteId} and key = ${key}`;
+  return r.id as number;
+}
+
+// ---------- Session ----------
+export async function login(f: FormData) {
+  const [u] = await sql`select id, password_hash from users where email = ${str(f, "email").toLowerCase()}`;
+  if (!u || !checkPassword(str(f, "password"), u.password_hash)) redirect("/login?error=1");
+  await startSession(u.id);
+  redirect("/");
+}
+
+export async function logout() {
+  await endSession();
+  redirect("/login");
+}
+
+export async function dismissOnboarding() {
+  const u = await requireUser();
+  await sql`update users set onboarding_done = true where id = ${u.id}`;
+  refresh();
+}
+
+// ---------- Institute settings ----------
+export async function saveInstitute(f: FormData) {
+  const u = await requireUser("admin.settings");
+  const dueDay = num(f, "monthly_due_day");
+  const enrollmentDue = str(f, "enrollment_due");
+  if (!str(f, "name")) throw new Error("El nombre es obligatorio");
+  if (dueDay < 1 || dueDay > 28) throw new Error("El día de vencimiento debe estar entre 1 y 28");
+  if (!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(enrollmentDue)) throw new Error("Vencimiento de matrícula inválido (MM-DD)");
+  const logo = f.get("logo") as File | null;
+  if (logo?.size && !logo.type.startsWith("image/")) throw new Error("El logo debe ser una imagen");
+  await sql`update institutes set ${sql({
+    name: str(f, "name"),
+    phone: str(f, "phone") || null,
+    email: str(f, "email") || null,
+    address: str(f, "address") || null,
+    monthly_due_day: dueDay,
+    enrollment_due: enrollmentDue,
+    ...(logo?.size ? { logo_url: await saveFile(logo) } : {}),
+    ...(f.get("reset_logo") === "on" ? { logo_url: null } : {}),
+  })} where id = ${u.institute_id}`;
+  redirect("/settings?saved=1");
+}
+
+// ---------- Courses and people ----------
+export async function saveCourse(f: FormData) {
+  const u = await requireUser("admin.courses");
+  const data = {
+    name: str(f, "name"),
+    teacher_id: optNum(f, "teacher_id"),
+    schedule: str(f, "schedule"),
+    monthly_fee: num(f, "monthly_fee"),
+    enrollment_fee: num(f, "enrollment_fee"),
+  };
+  const id = optNum(f, "id");
+  if (id) await sql`update courses set ${sql(data)} where id = ${id} and institute_id = ${u.institute_id}`;
+  else await sql`insert into courses ${sql({ ...data, institute_id: u.institute_id })}`;
+  refresh();
+}
+
+async function createUser(instituteId: number, f: FormData, roleKey: string, familyId: number | null = null) {
+  const [row] = await sql`insert into users ${sql({
+    institute_id: instituteId,
+    name: str(f, "name"),
+    email: str(f, "email").toLowerCase(),
+    phone: str(f, "phone") || null,
+    password_hash: hashPassword(str(f, "password") || "demo1234"),
+    role_id: await roleId(instituteId, roleKey),
+    family_id: familyId,
+  })} returning id`;
+  return row.id as number;
+}
+
+export async function createTeacher(f: FormData) {
+  const u = await requireUser("admin.people");
+  await createUser(u.institute_id, f, "teacher");
+  refresh();
+}
+
+export async function createFamily(f: FormData) {
+  const u = await requireUser("admin.people");
+  const [fam] = await sql`insert into families ${sql({
+    institute_id: u.institute_id, name: str(f, "name"), phone: str(f, "phone") || null, email: str(f, "email") || null,
+  })} returning id`;
+  redirect(`/families/${fam.id}`);
+}
+
+async function ownFamily(instituteId: number, familyId: number) {
+  const [fam] = await sql`select id from families where id = ${familyId} and institute_id = ${instituteId}`;
+  if (!fam) throw new Error("Familia inexistente");
+}
+
+export async function addParent(f: FormData) {
+  const u = await requireUser("admin.people");
+  await ownFamily(u.institute_id, num(f, "family_id"));
+  await createUser(u.institute_id, f, "parent", num(f, "family_id"));
+  refresh();
+}
+
+export async function addStudent(f: FormData) {
+  const u = await requireUser("admin.people");
+  const familyId = num(f, "family_id");
+  await ownFamily(u.institute_id, familyId);
+  const userId = str(f, "email") ? await createUser(u.institute_id, f, "student") : null;
+  await sql`insert into students ${sql({
+    institute_id: u.institute_id, family_id: familyId, course_id: optNum(f, "course_id"), user_id: userId,
+    name: str(f, "name"), birthdate: str(f, "birthdate") || null,
+  })}`;
+  refresh();
+}
+
+export async function updateStudent(f: FormData) {
+  const u = await requireUser("admin.people");
+  await sql`update students set course_id = ${optNum(f, "course_id")}, active = ${f.get("active") === "on"}
+            where id = ${num(f, "id")} and institute_id = ${u.institute_id}`;
+  refresh();
+}
+
+// ---------- Promotions ----------
+export async function savePromotion(f: FormData) {
+  const u = await requireUser("admin.promotions");
+  const [scope, target] = (str(f, "target") || "family:").split(":"); // "" | family:ID | course:ID | student:ID
+  if (!["family", "course", "student"].includes(scope)) throw new Error("Alcance inválido");
+  await sql`insert into promotions ${sql({
+    institute_id: u.institute_id,
+    name: str(f, "name"),
+    scope,
+    target_id: target ? Number(target) : null,
+    min_siblings: num(f, "min_siblings") || 1,
+    from_position: num(f, "from_position") || 1,
+    applies_to: str(f, "applies_to"),
+    discount_type: str(f, "discount_type"),
+    value: num(f, "value"),
+  })}`;
+  refresh();
+}
+
+export async function togglePromotion(f: FormData) {
+  const u = await requireUser("admin.promotions");
+  await sql`update promotions set active = not active where id = ${num(f, "id")} and institute_id = ${u.institute_id}`;
+  refresh();
+}
+
+export async function deletePromotion(f: FormData) {
+  const u = await requireUser("admin.promotions");
+  await sql`delete from promotions where id = ${num(f, "id")} and institute_id = ${u.institute_id}`;
+  refresh();
+}
+
+// ---------- Charges and payments ----------
+export async function generateCharges(f: FormData) {
+  const u = await requireUser("admin.billing");
+  const kind = str(f, "kind") as Kind;
+  const period = str(f, "period"); // '2027' or '2027-03'
+  if (kind === "monthly" ? !/^\d{4}-\d{2}$/.test(period) : !/^\d{4}$/.test(period)) throw new Error("Período inválido");
+  const [inst] = await sql`select monthly_due_day, enrollment_due from institutes where id = ${u.institute_id}`;
+  const due = str(f, "due_date") ||
+    (kind === "monthly" ? `${period}-${String(inst.monthly_due_day).padStart(2, "0")}` : `${period}-${inst.enrollment_due}`);
+  const students = await sql<BillableStudent[]>`
+    select s.id, s.family_id, s.course_id, s.enrolled_at, c.monthly_fee, c.enrollment_fee
+    from students s join courses c on c.id = s.course_id
+    where s.institute_id = ${u.institute_id} and s.active`;
+  const promos = await sql<Promotion[]>`select * from promotions where institute_id = ${u.institute_id} and active`;
+  const rows = buildCharges(students, promos, kind, period, due).map((c) => ({ ...c, institute_id: u.institute_id }));
+  if (rows.length) await sql`insert into charges ${sql(rows)} on conflict (student_id, kind, period) do nothing`;
+  redirect(`/billing?generated=${rows.length}&period=${period}`);
+}
+
+export async function markPaid(f: FormData) {
+  const u = await requireUser("admin.billing");
+  await sql`update charges set status = 'paid', paid_at = now(), payment_method = 'cash'
+            where id = ${num(f, "id")} and institute_id = ${u.institute_id} and status = 'pending'`;
+  refresh();
+}
+
+/** Parent pays one of their family charges: MercadoPago if configured, otherwise simulated (demo). */
+export async function payCharge(f: FormData) {
+  const u = await requireUser("family.account");
+  const [c] = await sql`
+    select ch.id, ch.amount, ch.kind, ch.period, s.name as student
+    from charges ch join students s on s.id = ch.student_id
+    where ch.id = ${num(f, "id")} and ch.family_id = ${u.family_id} and ch.status = 'pending'`;
+  if (!c) redirect("/account");
+  if (!mpEnabled()) {
+    await sql`update charges set status = 'paid', paid_at = now(), payment_method = 'demo' where id = ${c.id}`;
+    redirect("/account?payment=ok");
+  }
+  const h = await headers();
+  const baseUrl = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const title = `${c.kind === "monthly" ? "Mensualidad" : "Matrícula"} ${c.period} - ${c.student}`;
+  redirect(await createPreference({ id: c.id, title, amount: c.amount }, baseUrl));
+}
+
+// ---------- Notifications ----------
+export async function sendNotification(f: FormData) {
+  const u = await requireUser("admin.notifications");
+  const audience = str(f, "audience"); // all | debtors | course:<id>
+  const body = str(f, "body");
+  if (!body) throw new Error("Mensaje vacío");
+  const courseId = audience.startsWith("course:") ? Number(audience.slice(7)) : null;
+  const families = await sql`
+    select distinct fa.id, fa.phone from families fa
+    where fa.institute_id = ${u.institute_id} and fa.phone is not null
+      and (${audience !== "debtors"} or exists (
+        select 1 from charges ch where ch.family_id = fa.id and ch.status = 'pending' and ch.due_date < current_date))
+      and (${courseId}::int is null or exists (
+        select 1 from students s where s.family_id = fa.id and s.course_id = ${courseId} and s.active))`;
+  // ponytail: sequential sends; move to Vercel Queues if a broadcast exceeds ~1,000 families
+  for (const fam of families) {
+    const r = await sendWhatsApp(fam.phone, body);
+    await sql`insert into notifications ${sql({
+      institute_id: u.institute_id, family_id: fam.id, phone: fam.phone, body, status: r.status, error: r.error ?? null,
+    })}`;
+  }
+  redirect(`/notifications?sent=${families.length}`);
+}
+
+// ---------- Roles ----------
+export async function saveRole(f: FormData) {
+  const u = await requireUser("admin.roles");
+  const perms = Object.keys(PERMISSIONS).filter((p) => f.get(p) === "on");
+  const [role] = await sql`select key from roles where id = ${num(f, "id")} and institute_id = ${u.institute_id}`;
+  if (role?.key === "admin" && !perms.includes("admin.roles")) perms.push("admin.roles"); // never lock admins out
+  await sql`update roles set permissions = ${perms}, name = ${str(f, "name")}
+            where id = ${num(f, "id")} and institute_id = ${u.institute_id}`;
+  refresh();
+}
+
+export async function createRole(f: FormData) {
+  const u = await requireUser("admin.roles");
+  const name = str(f, "name");
+  await sql`insert into roles ${sql({ institute_id: u.institute_id, key: name.toLowerCase().replace(/\W+/g, "-"), name, permissions: [] })}`;
+  refresh();
+}
+
+export async function setUserRole(f: FormData) {
+  const u = await requireUser("admin.roles");
+  if (num(f, "user_id") === u.id) throw new Error("No podés cambiar tu propio rol");
+  await sql`update users set role_id = ${num(f, "role_id")}
+            where id = ${num(f, "user_id")} and institute_id = ${u.institute_id}
+              and exists (select 1 from roles where id = ${num(f, "role_id")} and institute_id = ${u.institute_id})`;
+  refresh();
+}
+
+// ---------- Documents ----------
+export async function uploadDocument(f: FormData) {
+  const courseId = num(f, "course_id");
+  const u = await canSeeCourse(courseId);
+  if (!u) throw new Error("Sin acceso al curso");
+  const kind = str(f, "kind");
+  if (kind === "material" && !can(u, ["classes.materials", "admin.courses"])) throw new Error("Sin permiso");
+  if (kind === "submission" && !u.student_id) throw new Error("Solo alumnos entregan tareas");
+  const file = f.get("file") as File;
+  if (!file?.size) throw new Error("Elegí un archivo");
+  await sql`insert into documents ${sql({
+    institute_id: u.institute_id, course_id: courseId, uploaded_by: u.id, kind,
+    student_id: kind === "submission" ? u.student_id : null,
+    title: str(f, "title") || file.name, url: await saveFile(file),
+  })}`;
+  refresh();
+}
+
+export async function deleteDocument(f: FormData) {
+  const u = await requireUser();
+  await sql`delete from documents where id = ${num(f, "id")} and institute_id = ${u.institute_id}
+            and (uploaded_by = ${u.id} or ${can(u, "admin.courses")})`;
+  refresh();
+}
