@@ -2,6 +2,8 @@
 
 *Tu instituto, en orden.* Primer cliente: **English Place**.
 
+**Demo online:** https://aulana.vercel.app (usuarios demo abajo)
+
 Sistema web (celular y PC) para administrar alumnos, cursos, familias, matrícula y mensualidades con promociones
 automáticas, pagos con MercadoPago, material de clase/tareas y avisos por WhatsApp. Pensado para venderse como SaaS multi-instituto.
 
