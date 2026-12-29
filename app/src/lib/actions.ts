@@ -58,6 +58,7 @@ export async function saveInstitute(f: FormData) {
   if (!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(enrollmentDue)) throw new Error("Vencimiento de matrícula inválido (MM-DD)");
   const logo = f.get("logo") as File | null;
   if (logo?.size && !logo.type.startsWith("image/")) throw new Error("El logo debe ser una imagen");
+  const [{ logo_url: oldLogo }] = await sql`select logo_url from institutes where id = ${u.institute_id}`;
   await sql`update institutes set ${sql({
     name: str(f, "name"),
     phone: str(f, "phone") || null,
@@ -68,6 +69,9 @@ export async function saveInstitute(f: FormData) {
     ...(logo?.size ? { logo_url: `/files/${await saveFile(`${u.institute_slug}/branding`, logo)}` } : {}),
     ...(f.get("reset_logo") === "on" ? { logo_url: null } : {}),
   })} where id = ${u.institute_id}`;
+  // Replaced or reset an uploaded logo → delete the old file (static logos like /english-place.svg are not ours to delete).
+  const [{ logo_url: newLogo }] = await sql`select logo_url from institutes where id = ${u.institute_id}`;
+  if (oldLogo !== newLogo && oldLogo?.startsWith("/files/")) await deleteFile(oldLogo.slice("/files/".length));
   redirect("/settings?saved=1");
 }
 
@@ -281,12 +285,17 @@ export async function uploadDocument(f: FormData) {
   if (kind === "submission" && !u.student_id) throw new Error("Solo alumnos entregan tareas");
   const file = f.get("file") as File;
   if (!file?.size) throw new Error("Elegí un archivo");
-  await sql`insert into documents ${sql({
-    institute_id: u.institute_id, course_id: courseId, uploaded_by: u.id, kind,
-    student_id: kind === "submission" ? u.student_id : null,
-    title: str(f, "title") || file.name, size: file.size,
-    file_path: await saveFile(`${u.institute_slug}/documents/course-${courseId}`, file),
-  })}`;
+  const file_path = await saveFile(`${u.institute_slug}/documents/course-${courseId}`, file);
+  try {
+    await sql`insert into documents ${sql({
+      institute_id: u.institute_id, course_id: courseId, uploaded_by: u.id, kind,
+      student_id: kind === "submission" ? u.student_id : null,
+      title: str(f, "title") || file.name, size: file.size, file_path,
+    })}`;
+  } catch (e) {
+    await deleteFile(file_path); // don't leave orphan files behind
+    throw e;
+  }
   refresh();
 }
 

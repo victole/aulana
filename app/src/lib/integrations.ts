@@ -92,6 +92,7 @@ export async function readFile(pathname: string): Promise<{ body: BodyInit; type
 }
 
 export async function deleteFile(pathname: string) {
-  if (blobEnabled()) await del(pathname).catch(() => {});
-  else await unlink(path.join(LOCAL, pathname)).catch(() => {});
+  // Best effort: a failed delete only leaves an orphan file, so log it instead of failing the user's action.
+  const done = blobEnabled() ? del(pathname) : unlink(path.join(LOCAL, pathname));
+  await done.catch((e) => console.error("deleteFile failed", pathname, e));
 }
