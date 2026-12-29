@@ -10,7 +10,14 @@ const body = Public_Sans({ variable: "--font-public-sans", subsets: ["latin"], w
 
 export async function generateMetadata(): Promise<Metadata> {
   const [inst, t] = await Promise.all([currentInstitute(), getT()]);
-  return { title: inst ? `${inst.name} · Aulana` : "Aulana", description: t.landing.metaDescription };
+  return {
+    title: inst ? `${inst.name} · Aulana` : "Aulana",
+    description: t.landing.metaDescription,
+    // Each institute's subdomain shows its own logo in the tab; aulana.cloud (and institutes without a logo) show Aulana's.
+    icons: inst?.logo_url
+      ? { icon: inst.logo_url, ...(/\.svg$/i.test(inst.logo_url) ? {} : { apple: inst.logo_url }) } // iOS home-screen icons must be raster
+      : { icon: [{ url: "/brand/icon.svg", type: "image/svg+xml" }, { url: "/favicon.ico", sizes: "48x48" }], apple: "/brand/apple-icon.png" },
+  };
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
