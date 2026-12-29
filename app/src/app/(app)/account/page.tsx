@@ -19,7 +19,7 @@ export default async function Account({ searchParams }: PageProps<"/account">) {
     : [];
   const debt = charges.filter((c) => c.status === "pending").reduce((a, c) => a + c.amount, 0);
   const demo = !mpEnabled();
-  const inst = await currentInstitute();
+  const inst = (await currentInstitute())!;
   const contact = [inst.phone, inst.email, inst.address].filter(Boolean);
 
   return (

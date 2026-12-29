@@ -28,7 +28,7 @@ create table if not exists families (
 create table if not exists users (
   id serial primary key,
   institute_id int not null references institutes on delete cascade,
-  email text not null unique,               -- ponytail: globally unique; per-institute once there are subdomains
+  email text not null,                      -- unique per institute (index below)
   password_hash text not null,
   name text not null,
   phone text,
@@ -144,3 +144,8 @@ create or replace function search_score(q text, txt text) returns real language 
     else word_similarity(unaccent(lower(q)), unaccent(lower(coalesce(txt, ''))))
   end
 $$;
+
+-- Multi-tenant by subdomain: <slug>.aulana.cloud. Emails are unique per institute, not globally.
+alter table institutes add column if not exists slug text unique;
+alter table users drop constraint if exists users_email_key;
+create unique index if not exists users_institute_email on users (institute_id, email);

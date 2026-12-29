@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { randomBytes, scryptSync } from "node:crypto";
 import { DEFAULT_ROLES } from "../src/lib/permissions.ts";
 import { buildCharges, type BillableStudent, type Promotion } from "../src/lib/pricing.ts";
+import { copyInstitute } from "./copy-institute.ts";
 
 const sql = postgres(process.env.DATABASE_URL!, { prepare: false, onnotice: () => {} });
 const args = process.argv.slice(2);
@@ -25,7 +26,7 @@ if (n && !args.includes("--reset")) {
 }
 await sql`truncate institutes restart identity cascade`;
 
-const [inst] = await sql`insert into institutes (name, phone, email, logo_url) values ('English Place', '5493815550000', 'info@englishplace.demo', '/english-place.svg') returning id`;
+const [inst] = await sql`insert into institutes (slug, name, phone, email, logo_url) values ('englishplace', 'English Place', '5493815550000', 'info@englishplace.demo', '/english-place.svg') returning id`;
 const I = inst.id as number;
 const roles: Record<string, number> = {};
 for (const r of DEFAULT_ROLES) {
@@ -92,5 +93,8 @@ await sql`insert into charges ${sql(rows)}`;
 await sql`update charges set status = 'paid', paid_at = due_date, payment_method = 'cash'
           where kind = 'enrollment' or period = '2026-10' or (period = '2026-11' and family_id % 2 = 1)`;
 
-console.log(`✔ Demo created: 4 courses, ${students.length} students, ${rows.length} charges. Password for all users: demo1234`);
+const demoId = await copyInstitute(sql, "englishplace", { slug: "demo", name: "Instituto Demo", logo_url: "/demo-institute.svg", email: "hola@institutodemo.example" });
+// The public demo shouldn't carry a real person's name.
+await sql`update users set name = 'Laura Méndez' where institute_id = ${demoId} and email = 'directora@demo.com'`;
+console.log(`✔ Demo created: 4 courses, ${students.length} students, ${rows.length} charges, for englishplace and demo. Password for all users: demo1234`);
 await sql.end();

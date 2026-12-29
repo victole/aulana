@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { sql } from "./db";
-import { can, canSeeCourse, checkPassword, endSession, hashPassword, requireUser, startSession } from "./auth";
+import { can, canSeeCourse, checkPassword, currentInstitute, endSession, hashPassword, requireUser, startSession, tenantUrl } from "./auth";
 import { PERMISSIONS } from "./permissions";
 import { buildCharges, type BillableStudent, type Kind, type Promotion } from "./pricing";
 import { createPreference, mpEnabled, saveFile, sendWhatsApp } from "./integrations";
@@ -21,7 +21,9 @@ async function roleId(instituteId: number, key: string) {
 
 // ---------- Session ----------
 export async function login(f: FormData) {
-  const [u] = await sql`select id, password_hash from users where email = ${str(f, "email").toLowerCase()}`;
+  const inst = await currentInstitute();
+  if (!inst) redirect("/login");
+  const [u] = await sql`select id, password_hash from users where institute_id = ${inst.id} and email = ${str(f, "email").toLowerCase()}`;
   if (!u || !checkPassword(str(f, "password"), u.password_hash)) redirect("/login?error=1");
   await startSession(u.id);
   redirect("/dashboard");
@@ -36,6 +38,14 @@ export async function dismissOnboarding() {
   const u = await requireUser();
   await sql`update users set onboarding_done = true where id = ${u.id}`;
   refresh();
+}
+
+/** Root-domain login: "which institute are you from?" → that institute's subdomain. */
+export async function goToInstitute(f: FormData) {
+  const slug = str(f, "slug").toLowerCase().replace(/\.aulana\.cloud$/, "");
+  const [i] = await sql`select slug from institutes where slug = ${slug}`;
+  if (!i) redirect("/login?unknown=1");
+  redirect(await tenantUrl(i.slug, "/login"));
 }
 
 // ---------- Institute settings ----------

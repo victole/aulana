@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 250" role="img" aria-label="Instituto Demo">
+  <rect width="220" height="250" rx="14" fill="#C2552B"/>
+  <!-- open book -->
+  <g fill="none" stroke="#FBF3E6" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M110 70 C92 58 66 56 44 62 V118 C66 112 92 114 110 126 C128 114 154 112 176 118 V62 C154 56 128 58 110 70 Z"/>
+    <path d="M110 70 V126"/>
+  </g>
+  <text x="110" y="178" text-anchor="middle" fill="#FBF3E6" font-family="Georgia, 'Times New Roman', serif" font-size="22" letter-spacing="4">INSTITUTO</text>
+  <text x="110" y="222" text-anchor="middle" fill="#FBF3E6" font-family="Georgia, 'Times New Roman', serif" font-size="46" font-style="italic">Demo</text>
+</svg>

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { getUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { tenantSlug, tenantUrl } from "@/lib/auth";
 import { Mark } from "@/components/ui";
 
 export const metadata: Metadata = {
@@ -42,9 +43,10 @@ function Shot({ src, alt, width, height, caption, className = "" }: { src: strin
 }
 
 export default async function Landing() {
-  const user = await getUser();
+  if (await tenantSlug()) redirect("/dashboard"); // an institute's subdomain goes straight to its app
+  const demo = await tenantUrl("demo", "/login");
   const sales = process.env.SALES_EMAIL;
-  const contact = sales ? `mailto:${sales}?subject=${encodeURIComponent("Quiero Aulana para mi instituto")}` : "/login";
+  const contact = sales ? `mailto:${sales}?subject=${encodeURIComponent("Quiero Aulana para mi instituto")}` : demo;
 
   return (
     <div className="mx-auto max-w-6xl px-4 md:px-8">
@@ -54,7 +56,7 @@ export default async function Landing() {
         </Link>
         <nav className="flex items-center gap-5 text-sm font-medium">
           <a href="#precios" className="hidden hover:underline sm:inline">Precios</a>
-          <Link href={user ? "/dashboard" : "/login"} className="hover:underline">{user ? "Mi panel" : "Ingresar"}</Link>
+          <Link href="/login" className="hover:underline">Ingresar</Link>
         </nav>
       </header>
 
@@ -69,7 +71,7 @@ export default async function Landing() {
             y los recordatorios salen por WhatsApp.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link href="/login" className="btn px-5 py-3 text-base">Probar la demo</Link>
+            <a href={demo} className="btn px-5 py-3 text-base">Probar la demo</a>
             <a href={contact} className="text-sm font-medium underline underline-offset-4">Quiero Aulana para mi instituto</a>
           </div>
           <p className="mt-4 text-sm text-muted">

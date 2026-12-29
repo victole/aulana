@@ -4,7 +4,7 @@ import { Help, Logo, Title } from "@/components/ui";
 
 export default async function Settings({ searchParams }: PageProps<"/settings">) {
   await requireUser("admin.settings");
-  const i = await currentInstitute();
+  const i = (await currentInstitute())!; // requireUser above guarantees a tenant
   const ok = (await searchParams).saved;
 
   return (

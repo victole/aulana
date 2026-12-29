@@ -2,7 +2,14 @@
 
 *Tu instituto, en orden.* Primer cliente: **English Place**.
 
-**Sitio y demo online:** https://aulana.cloud — landing pública de venta en `/`, ingreso en `/login`, panel en `/dashboard`. Métricas de visitas: Vercel Web Analytics (dashboard del proyecto → Analytics).
+**Online:**
+- https://aulana.cloud — landing de venta; `/login` pregunta el instituto y redirige a su subdominio.
+- https://demo.aulana.cloud — instituto demo público (usuarios de prueba visibles en el login).
+- https://englishplace.aulana.cloud — English Place.
+
+Cada instituto vive en `<slug>.aulana.cloud` (columna `institutes.slug`). Un instituto nuevo = un CNAME `<slug>` → Vercel en GoDaddy,
+el dominio agregado al proyecto en Vercel, y sus datos (ej. copiar otro: `node --env-file=.env.local db/copy-institute.ts demo nuevo "Nombre"`).
+En local: `http://demo.localhost:3000` y `http://englishplace.localhost:3000`.
 
 Sistema web (celular y PC) para administrar alumnos, cursos, familias, matrícula y mensualidades con promociones
 automáticas, pagos con MercadoPago, material de clase/tareas y avisos por WhatsApp. Pensado para venderse como SaaS multi-instituto.
@@ -24,11 +31,11 @@ cd app
 cp .env.example .env.local          # poner un SESSION_SECRET cualquiera
 npm install
 npm run db:seed                     # tablas + instituto demo (npm run db:seed -- --reset para empezar de cero)
-npm run dev                         # http://localhost:3000
+npm run dev                         # http://demo.localhost:3000 o http://englishplace.localhost:3000
 npm test                            # tests del motor de promociones
 ```
 
-Usuarios demo (clave `demo1234`): `directora@demo.com`, `profe.ana@demo.com`, `padre@demo.com`, `alumno@demo.com`.
+Usuarios demo (clave `demo1234`, iguales en ambos institutos): `directora@demo.com`, `profe.ana@demo.com`, `padre@demo.com`, `alumno@demo.com`.
 
 ## Publicar gratis en Vercel (para que la directora lo pruebe)
 
