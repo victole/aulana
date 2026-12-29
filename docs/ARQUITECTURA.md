@@ -52,7 +52,8 @@ encuentran lo mismo.
 
 - Cada tabla tiene `institute_id`. La sesión lleva el usuario → su instituto, y **toda** consulta filtra por él.
 - Un solo deploy y una sola base sirven a todos los institutos (costo marginal por instituto ≈ 0).
-- Próximo paso cuando haya >1 cliente: subdominio por instituto (`miinstituto.tuapp.com`) y Row Level Security en Postgres como segunda barrera.
+- Cada instituto tiene su subdominio (`englishplace.aulana.cloud`, `demo.aulana.cloud`): `institutes.slug` se resuelve desde el Host; la sesión queda atada al subdominio y los emails son únicos por instituto.
+- Próximo paso con más clientes: Row Level Security en Postgres como segunda barrera, y alta self-service.
 
 ## 4. Modelo de datos
 
