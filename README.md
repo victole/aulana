@@ -2,7 +2,7 @@
 
 *Tu instituto, en orden.* Primer cliente: **English Place**.
 
-**Sitio y demo online:** https://aulana.vercel.app — landing pública de venta en `/`, ingreso en `/login`, panel en `/dashboard`. Métricas de visitas: Vercel Web Analytics (dashboard del proyecto → Analytics).
+**Sitio y demo online:** https://aulana.cloud — landing pública de venta en `/`, ingreso en `/login`, panel en `/dashboard`. Métricas de visitas: Vercel Web Analytics (dashboard del proyecto → Analytics).
 
 Sistema web (celular y PC) para administrar alumnos, cursos, familias, matrícula y mensualidades con promociones
 automáticas, pagos con MercadoPago, material de clase/tareas y avisos por WhatsApp. Pensado para venderse como SaaS multi-instituto.
