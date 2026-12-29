@@ -25,7 +25,7 @@ if (n && !args.includes("--reset")) {
 }
 await sql`truncate institutes restart identity cascade`;
 
-const [inst] = await sql`insert into institutes (name, phone, email) values ('English Place', '5493815550000', 'info@englishplace.demo') returning id`;
+const [inst] = await sql`insert into institutes (name, phone, email, logo_url) values ('English Place', '5493815550000', 'info@englishplace.demo', '/english-place.svg') returning id`;
 const I = inst.id as number;
 const roles: Record<string, number> = {};
 for (const r of DEFAULT_ROLES) {

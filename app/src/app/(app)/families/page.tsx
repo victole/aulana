@@ -13,7 +13,7 @@ export default async function Families({ searchParams }: PageProps<"/families">)
   const view = sp.view === "students" ? "students" : "families";
   const tab = (v: string, label: string) => (
     <Link href={`/families?view=${v}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-      className={`rounded-lg px-3 py-1.5 text-sm ${view === v ? "bg-indigo-600 text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`}>
+      className={`rounded-lg px-3 py-1.5 text-sm ${view === v ? "bg-accent text-paper" : "hover:bg-wash"}`}>
       {label}
     </Link>
   );
@@ -69,15 +69,15 @@ async function FamilyList({ instituteId, q }: { instituteId: number; q: string }
         <tbody>
           {families.map((f) => (
             <tr key={f.id}>
-              <td><Link href={`/families/${f.id}`} className="font-medium text-indigo-600 underline">{f.name}</Link></td>
+              <td><Link href={`/families/${f.id}`} className="font-medium link">{f.name}</Link></td>
               <td className="text-xs">{f.kids || "—"}</td>
               <td className="text-xs">{f.phone ?? "—"}</td>
-              <td className={f.overdue ? "font-semibold text-red-600" : "opacity-50"}>{money(f.overdue)}</td>
+              <td className={f.overdue ? "font-semibold text-alert" : "text-muted"}>{money(f.overdue)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {!families.length && <p className="text-sm opacity-60">Sin resultados.</p>}
+      {!families.length && <p className="text-sm text-muted">Sin resultados.</p>}
     </div>
   );
 }
@@ -100,16 +100,16 @@ async function StudentList({ instituteId, q }: { instituteId: number; q: string 
         <thead><tr><th>Alumno</th><th>Curso</th><th>Familia</th><th>Estado</th></tr></thead>
         <tbody>
           {students.map((s) => (
-            <tr key={s.id} className={s.active ? "" : "opacity-50"}>
+            <tr key={s.id} className={s.active ? "" : "text-muted"}>
               <td className="font-medium">{s.name}</td>
               <td>{s.course ?? "—"}</td>
-              <td><Link href={`/families/${s.family_id}`} className="text-indigo-600 underline">{s.family}</Link></td>
+              <td><Link href={`/families/${s.family_id}`} className="link">{s.family}</Link></td>
               <td>{s.active ? "Activo" : "Inactivo"}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {!students.length && <p className="text-sm opacity-60">Sin resultados.</p>}
+      {!students.length && <p className="text-sm text-muted">Sin resultados.</p>}
     </div>
   );
 }

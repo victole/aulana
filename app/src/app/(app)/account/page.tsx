@@ -5,9 +5,9 @@ import { mpEnabled } from "@/lib/integrations";
 import { ChargeStatus, Help, Title, fmtDate, kindLabel, money } from "@/components/ui";
 
 const MSG: Record<string, string> = {
-  ok: "✅ ¡Pago registrado! Gracias.",
-  pending: "⏳ El pago quedó pendiente de acreditación (ej. efectivo). Se actualizará solo.",
-  error: "❌ El pago no se completó. Podés intentar de nuevo.",
+  ok: "¡Pago registrado! Gracias.",
+  pending: "El pago quedó pendiente de acreditación (ej. efectivo). Se actualizará solo.",
+  error: "El pago no se completó. Podés intentar de nuevo.",
 };
 
 export default async function Account({ searchParams }: PageProps<"/account">) {
@@ -20,7 +20,7 @@ export default async function Account({ searchParams }: PageProps<"/account">) {
   const debt = charges.filter((c) => c.status === "pending").reduce((a, c) => a + c.amount, 0);
   const demo = !mpEnabled();
   const inst = await currentInstitute();
-  const contact = [inst.phone && `📞 ${inst.phone}`, inst.email && `✉️ ${inst.email}`, inst.address && `📍 ${inst.address}`].filter(Boolean);
+  const contact = [inst.phone, inst.email, inst.address].filter(Boolean);
 
   return (
     <>
@@ -32,16 +32,16 @@ export default async function Account({ searchParams }: PageProps<"/account">) {
       </Help>
       {MSG[payment] && <p className="card mb-4 text-sm">{MSG[payment]}</p>}
       <div className="card mb-4">
-        <div className="text-sm opacity-60">Saldo pendiente</div>
-        <div className={`text-3xl font-bold ${debt ? "text-red-600" : "text-emerald-600"}`}>{money(debt)}</div>
+        <div className="text-sm text-muted">Saldo pendiente</div>
+        <div className={`text-3xl font-bold ${debt ? "text-alert" : "text-accent"}`}>{money(debt)}</div>
       </div>
       <div className="space-y-2">
         {charges.map((c) => (
           <div key={c.id} className="card flex items-center justify-between gap-3">
             <div>
               <div className="font-medium">{kindLabel(c.kind)} {c.period} · {c.student}</div>
-              <div className="text-xs opacity-60">
-                Vence {fmtDate(c.due_date)}{c.discount > 0 && <> · <span className="text-emerald-700">{c.promo}: -{money(c.discount)}</span></>}
+              <div className="text-xs text-muted">
+                Vence {fmtDate(c.due_date)}{c.discount > 0 && <> · <span className="text-accent">{c.promo}: -{money(c.discount)}</span></>}
                 {c.paid_at && <> · pagada el {fmtDate(c.paid_at)}</>}
               </div>
             </div>

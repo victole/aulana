@@ -36,44 +36,44 @@ export default async function Course({ params }: PageProps<"/courses/[id]">) {
       </Help>
 
       <section className="card mb-4">
-        <h2 className="mb-2 font-semibold">📎 Material de clase</h2>
-        <ul className="divide-y divide-black/5 dark:divide-white/5">
+        <h2 className="mb-2 font-semibold">Material de clase</h2>
+        <ul className="divide-y divide-line">
           {materials.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-              <a href={d.url} target="_blank" className="text-indigo-600 underline">{d.title}</a>
-              <span className="flex items-center gap-2 text-xs opacity-60">
+              <a href={d.url} target="_blank" className="link">{d.title}</a>
+              <span className="flex items-center gap-2 text-xs text-muted">
                 {fmtDate(d.created_at)}
                 {(admin || d.uploaded_by === u.id) && (
-                  <form action={deleteDocument}><input type="hidden" name="id" value={d.id} /><button className="text-red-600">Borrar</button></form>
+                  <form action={deleteDocument}><input type="hidden" name="id" value={d.id} /><button className="text-alert">Borrar</button></form>
                 )}
               </span>
             </li>
           ))}
-          {!materials.length && <li className="py-2 text-sm opacity-60">Sin material todavía.</li>}
+          {!materials.length && <li className="py-2 text-sm text-muted">Sin material todavía.</li>}
         </ul>
         {canUpload && staff && <UploadForm courseId={id} kind="material" label="Subir material" />}
       </section>
 
       <section className="card mb-4">
-        <h2 className="mb-2 font-semibold">📝 {staff ? "Tareas entregadas" : "Mis entregas"}</h2>
+        <h2 className="mb-2 font-semibold">{staff ? "Tareas entregadas" : "Mis entregas"}</h2>
         <table className="table">
           <tbody>
             {submissions.map((d) => (
               <tr key={d.id}>
                 {staff && <td>{d.student}</td>}
-                <td><a href={d.url} target="_blank" className="text-indigo-600 underline">{d.title}</a></td>
-                <td className="text-xs opacity-60">{fmtDate(d.created_at)}</td>
+                <td><a href={d.url} target="_blank" className="link">{d.title}</a></td>
+                <td className="text-xs text-muted">{fmtDate(d.created_at)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!submissions.length && <p className="text-sm opacity-60">No hay entregas.</p>}
+        {!submissions.length && <p className="text-sm text-muted">No hay entregas.</p>}
         {u.student_id && u.student_course_id === id && <UploadForm courseId={id} kind="submission" label="Entregar tarea" />}
       </section>
 
       {staff && (
         <section className="card mb-4">
-          <h2 className="mb-2 font-semibold">👩‍🎓 Alumnos ({students.length})</h2>
+          <h2 className="mb-2 font-semibold">Alumnos ({students.length})</h2>
           <table className="table">
             <thead><tr><th>Alumno</th><th>Familia</th><th>Contacto</th></tr></thead>
             <tbody>
@@ -99,7 +99,7 @@ export default async function Course({ params }: PageProps<"/courses/[id]">) {
 
 function UploadForm({ courseId, kind, label }: { courseId: number; kind: string; label: string }) {
   return (
-    <form action={uploadDocument} className="mt-3 flex flex-col gap-2 border-t border-black/10 pt-3 md:flex-row dark:border-white/10">
+    <form action={uploadDocument} className="mt-3 flex flex-col gap-2 border-t border-line pt-3 md:flex-row">
       <input type="hidden" name="course_id" value={courseId} />
       <input type="hidden" name="kind" value={kind} />
       <input className="input" name="title" placeholder="Título (opcional)" />

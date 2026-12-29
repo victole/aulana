@@ -41,7 +41,7 @@ export default async function Roles() {
           <tbody>
             {users.map((x) => (
               <tr key={x.id}>
-                <td>{x.name}<div className="text-xs opacity-60">{x.email}</div></td>
+                <td>{x.name}<div className="text-xs text-muted">{x.email}</div></td>
                 <td>
                   <form action={setUserRole} className="flex gap-2">
                     <input type="hidden" name="user_id" value={x.id} />

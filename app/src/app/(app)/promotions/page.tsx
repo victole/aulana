@@ -49,18 +49,18 @@ export default async function Promotions() {
 
       <div className="mb-6 space-y-2">
         {promos.map((p) => (
-          <div key={p.id} className={`card flex flex-wrap items-center justify-between gap-2 ${p.active ? "" : "opacity-50"}`}>
+          <div key={p.id} className={`card flex flex-wrap items-center justify-between gap-2 ${p.active ? "" : "text-muted"}`}>
             <div>
-              <div className="font-semibold">{p.name} {!p.active && <span className="badge bg-black/10">pausada</span>}</div>
-              <div className="text-sm opacity-70">{describe(p, names)}</div>
+              <div className="font-semibold">{p.name} {!p.active && <span className="badge bg-line">pausada</span>}</div>
+              <div className="text-sm text-muted">{describe(p, names)}</div>
             </div>
             <div className="flex gap-2">
               <form action={togglePromotion}><input type="hidden" name="id" value={p.id} /><button className="btn-ghost">{p.active ? "Pausar" : "Activar"}</button></form>
-              <form action={deletePromotion}><input type="hidden" name="id" value={p.id} /><button className="btn-ghost text-red-600">Borrar</button></form>
+              <form action={deletePromotion}><input type="hidden" name="id" value={p.id} /><button className="btn-ghost text-alert">Borrar</button></form>
             </div>
           </div>
         ))}
-        {!promos.length && <p className="text-sm opacity-60">No hay promociones.</p>}
+        {!promos.length && <p className="text-sm text-muted">No hay promociones.</p>}
       </div>
 
       <form action={savePromotion} className="card grid gap-3 md:grid-cols-3">

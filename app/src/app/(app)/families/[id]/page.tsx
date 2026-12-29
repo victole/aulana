@@ -36,7 +36,7 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
             {students.map((s, i) => (
               <tr key={s.id}>
                 <td>{i + 1}º</td>
-                <td>{s.name}<div className="text-xs opacity-60">{s.email ?? "sin acceso al portal"} · desde {fmtDate(s.enrolled_at)}</div></td>
+                <td>{s.name}<div className="text-xs text-muted">{s.email ?? "sin acceso al portal"} · desde {fmtDate(s.enrolled_at)}</div></td>
                 <td>
                   <form action={updateStudent} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="id" value={s.id} />
@@ -52,7 +52,7 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
             ))}
           </tbody>
         </table>
-        <form action={addStudent} className="mt-3 grid gap-2 border-t border-black/10 pt-3 md:grid-cols-3 dark:border-white/10">
+        <form action={addStudent} className="mt-3 grid gap-2 border-t border-line pt-3 md:grid-cols-3">
           <input type="hidden" name="family_id" value={id} />
           <input className="input" name="name" required placeholder="Nombre y apellido del alumno" />
           <select className="input" name="course_id" required defaultValue="">
@@ -70,9 +70,9 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
         <h2 className="mb-2 font-semibold">Padres / tutores con acceso</h2>
         <ul className="text-sm">
           {parents.map((p) => <li key={p.id}>{p.name} · <code>{p.email}</code> · {p.phone ?? ""}</li>)}
-          {!parents.length && <li className="opacity-60">Nadie tiene acceso todavía.</li>}
+          {!parents.length && <li className="text-muted">Nadie tiene acceso todavía.</li>}
         </ul>
-        <form action={addParent} className="mt-3 grid gap-2 border-t border-black/10 pt-3 md:grid-cols-4 dark:border-white/10">
+        <form action={addParent} className="mt-3 grid gap-2 border-t border-line pt-3 md:grid-cols-4">
           <input type="hidden" name="family_id" value={id} />
           <input className="input" name="name" required placeholder="Nombre" />
           <input className="input" name="email" type="email" required placeholder="Email" />
@@ -91,7 +91,7 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
                 <td>{c.period}</td>
                 <td>{kindLabel(c.kind)}</td>
                 <td>{c.student}</td>
-                <td>{money(c.amount)}{c.discount > 0 && <div className="text-xs text-emerald-700">-{money(c.discount)} {c.promo}</div>}</td>
+                <td>{money(c.amount)}{c.discount > 0 && <div className="text-xs text-accent">-{money(c.discount)} {c.promo}</div>}</td>
                 <td><ChargeStatus status={c.status} due={c.due_date} /></td>
                 <td>
                   {c.status === "pending" && can(u, "admin.billing") && (

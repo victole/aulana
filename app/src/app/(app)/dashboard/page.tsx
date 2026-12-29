@@ -10,14 +10,14 @@ export default async function Home() {
   const admin = can(u, "admin.courses");
   return (
     <>
-      <Title sub={u.institute_name}>Hola, {u.name} 👋</Title>
+      <Title sub={u.institute_name}>Hola, {u.name}</Title>
       {admin && <AdminHome instituteId={u.institute_id} name={u.name} showGuide={!u.onboarding_done} />}
       {can(u, "classes.own") && !admin && <TeacherHome userId={u.id} />}
       {can(u, "family.account") && u.family_id && <ParentHome familyId={u.family_id} />}
       {u.student_course_id && (
-        <Link href={`/courses/${u.student_course_id}`} className="card block hover:border-indigo-400">
-          <div className="font-semibold">📚 Ir a mi curso</div>
-          <div className="text-sm opacity-60">Material de clase y entrega de tareas</div>
+        <Link href={`/courses/${u.student_course_id}`} className="card block hover:border-accent">
+          <div className="font-semibold">Ir a mi curso</div>
+          <div className="text-sm text-muted">Material de clase y entrega de tareas</div>
         </Link>
       )}
     </>
@@ -51,34 +51,34 @@ async function AdminHome({ instituteId, name, showGuide }: { instituteId: number
   return (
     <>
       {showGuide && (
-        <section className="card mb-6 border-indigo-300 dark:border-indigo-400/40">
+        <section className="card mb-6 border-accent">
           <div className="mb-3 flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold">Bienvenida a Aulana, {name} 🎉</h2>
-              <p className="text-sm opacity-70">
+              <h2 className="text-xl">Bienvenida a Aulana, {name}</h2>
+              <p className="text-sm text-muted">
                 Todo el instituto en un lugar: alumnos, cursos, cobro de cuotas con descuentos automáticos, pagos online y avisos por WhatsApp.
                 Seguí estos pasos (los datos de ejemplo ya están cargados para que pruebes).
               </p>
             </div>
             <form action={dismissOnboarding}><button className="btn-ghost shrink-0">Ocultar guía</button></form>
           </div>
-          <div className="mb-3 h-2 rounded-full bg-black/10"><div className="h-2 rounded-full bg-indigo-600" style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
+          <div className="mb-3 h-2 rounded-full bg-line"><div className="h-2 rounded-full bg-accent" style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
           <ol className="grid gap-2 md:grid-cols-2">
             {steps.map((st, i) => (
               <li key={st.href}>
-                <Link href={st.href} className="flex gap-3 rounded-lg border border-black/10 p-3 hover:border-indigo-400 dark:border-white/10">
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${st.done ? "bg-emerald-500 text-white" : "bg-black/10"}`}>
+                <Link href={st.href} className="flex gap-3 rounded-lg border border-line p-3 hover:border-accent">
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${st.done ? "bg-accent text-paper" : "bg-line"}`}>
                     {st.done ? "✓" : i + 1}
                   </span>
                   <span>
                     <span className="block text-sm font-semibold">{st.title}</span>
-                    <span className="block text-xs opacity-70">{st.text}</span>
+                    <span className="block text-xs text-muted">{st.text}</span>
                   </span>
                 </Link>
               </li>
             ))}
           </ol>
-          <p className="mt-3 text-xs opacity-60">
+          <p className="mt-3 text-xs text-muted">
             Probá también entrar como profesor, padre o alumno (ver usuarios en la pantalla de ingreso) para ver qué ve cada uno.
             {!mpEnabled() && " Pagos en modo demo: MercadoPago se activa cargando las credenciales del instituto."}
           </p>
@@ -103,9 +103,9 @@ async function TeacherHome({ userId }: { userId: number }) {
       <h2 className="mb-2 font-semibold">Mis clases</h2>
       <div className="grid gap-3 md:grid-cols-2">
         {courses.map((c) => (
-          <Link key={c.id} href={`/courses/${c.id}`} className="card block hover:border-indigo-400">
+          <Link key={c.id} href={`/courses/${c.id}`} className="card block hover:border-accent">
             <div className="font-semibold">{c.name}</div>
-            <div className="text-sm opacity-60">{c.schedule} · {c.n} alumnos</div>
+            <div className="text-sm text-muted">{c.schedule} · {c.n} alumnos</div>
           </Link>
         ))}
       </div>
@@ -118,10 +118,10 @@ async function ParentHome({ familyId }: { familyId: number }) {
     select coalesce(sum(amount), 0)::int as debt, count(*)::int as n
     from charges where family_id = ${familyId} and status = 'pending'`;
   return (
-    <Link href="/account" className="card mb-4 block hover:border-indigo-400">
-      <div className="text-sm opacity-60">Saldo pendiente de la familia</div>
-      <div className={`text-3xl font-bold ${d.debt ? "text-red-600" : "text-emerald-600"}`}>{money(d.debt)}</div>
-      <div className="text-sm">{d.n ? `${d.n} cuota(s) por pagar → Ver y pagar` : "¡Todo al día! ✅"}</div>
+    <Link href="/account" className="card mb-4 block hover:border-accent">
+      <div className="text-sm text-muted">Saldo pendiente de la familia</div>
+      <div className={`text-3xl font-bold ${d.debt ? "text-alert" : "text-accent"}`}>{money(d.debt)}</div>
+      <div className="text-sm">{d.n ? `${d.n} cuota(s) por pagar → Ver y pagar` : "Todo al día."}</div>
     </Link>
   );
 }

@@ -5,9 +5,9 @@ import { waLink } from "@/lib/integrations";
 import { Help, Title } from "@/components/ui";
 
 const STATUS: Record<string, [string, string]> = {
-  sent: ["enviado", "bg-emerald-100 text-emerald-800"],
-  simulated: ["simulado", "bg-amber-100 text-amber-800"],
-  error: ["error", "bg-red-100 text-red-800"],
+  sent: ["enviado", "bg-accent/15 text-accent"],
+  simulated: ["simulado", "border border-line text-muted"],
+  error: ["error", "bg-alert/15 text-alert"],
 };
 
 export default async function Notifications({ searchParams }: PageProps<"/notifications">) {
@@ -24,9 +24,9 @@ export default async function Notifications({ searchParams }: PageProps<"/notifi
       <Title>Notificaciones por WhatsApp</Title>
       <Help title="Avisos a las familias">
         <p>El mensaje llega al WhatsApp de contacto de cada familia. Podés mandarlo a todas, a las de un curso, o <b>solo a las que tienen cuotas vencidas</b> (recordatorio de pago).</p>
-        {!live && <p>⚠️ <b>Modo demo:</b> los envíos quedan registrados como “simulado”. Usá el botón <b>Abrir WhatsApp</b> para mandarlo a mano desde el celular del instituto. Al conectar la cuenta oficial de WhatsApp Business se envían solos.</p>}
+        {!live && <p><b>Modo demo:</b> los envíos quedan registrados como “simulado”. Usá el botón <b>Abrir WhatsApp</b> para mandarlo a mano desde el celular del instituto. Al conectar la cuenta oficial de WhatsApp Business se envían solos.</p>}
       </Help>
-      {sent && <p className="card mb-4 border-emerald-300 text-sm">✅ Mensaje procesado para {String(sent)} familias.</p>}
+      {sent && <p className="card mb-4 border-accent text-sm">Mensaje procesado para {String(sent)} familias.</p>}
 
       <form action={sendNotification} className="card mb-6 space-y-3">
         <div>
@@ -56,13 +56,13 @@ export default async function Notifications({ searchParams }: PageProps<"/notifi
                 <td className="max-w-xs text-xs">{n.body}</td>
                 <td>
                   <span className={`badge ${STATUS[n.status]?.[1] ?? ""}`}>{STATUS[n.status]?.[0] ?? n.status}</span>
-                  {n.status !== "sent" && n.phone && <a className="ml-2 text-xs text-indigo-600 underline" target="_blank" href={waLink(n.phone, n.body)}>Abrir WhatsApp</a>}
+                  {n.status !== "sent" && n.phone && <a className="ml-2 text-xs link" target="_blank" href={waLink(n.phone, n.body)}>Abrir WhatsApp</a>}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!log.length && <p className="text-sm opacity-60">Todavía no se envió nada.</p>}
+        {!log.length && <p className="text-sm text-muted">Todavía no se envió nada.</p>}
       </div>
     </>
   );

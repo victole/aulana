@@ -26,13 +26,13 @@ export default async function Courses() {
       </Help>
       <div className="grid gap-3 md:grid-cols-2">
         {courses.map((c) => (
-          <Link key={c.id} href={`/courses/${c.id}`} className="card block hover:border-indigo-400">
+          <Link key={c.id} href={`/courses/${c.id}`} className="card block hover:border-accent">
             <div className="font-semibold">{c.name}</div>
-            <div className="text-sm opacity-70">{c.schedule || "Sin horario"} · {c.teacher ?? "Sin profesor"} · {c.n} alumnos</div>
-            {admin && <div className="mt-1 text-xs opacity-60">Mensualidad {money(c.monthly_fee)} · Matrícula {money(c.enrollment_fee)}</div>}
+            <div className="text-sm text-muted">{c.schedule || "Sin horario"} · {c.teacher ?? "Sin profesor"} · {c.n} alumnos</div>
+            {admin && <div className="mt-1 text-xs text-muted">Mensualidad {money(c.monthly_fee)} · Matrícula {money(c.enrollment_fee)}</div>}
           </Link>
         ))}
-        {!courses.length && <p className="text-sm opacity-60">Todavía no hay cursos.</p>}
+        {!courses.length && <p className="text-sm text-muted">Todavía no hay cursos.</p>}
       </div>
       {admin && (
         <form action={saveCourse} className="card mt-6 grid gap-3 md:grid-cols-3">

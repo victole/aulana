@@ -11,9 +11,9 @@ export const today = () => new Date().toISOString().slice(0, 10);
 /** Guide box explaining each screen. Collapsible (native <details>). */
 export function Help({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details open className="mb-5 rounded-xl border border-sky-300/60 bg-sky-50 p-4 text-sm dark:border-sky-400/30 dark:bg-sky-400/10">
-      <summary className="cursor-pointer font-semibold text-sky-900 dark:text-sky-200">💡 {title}</summary>
-      <div className="mt-2 space-y-1 text-sky-950/80 dark:text-sky-100/80">{children}</div>
+    <details open className="mb-5 border-l-2 border-accent bg-surface py-3 pr-4 pl-4 text-sm">
+      <summary className="cursor-pointer font-semibold">{title}</summary>
+      <div className="mt-2 max-w-prose space-y-1 text-muted">{children}</div>
     </details>
   );
 }
@@ -21,33 +21,49 @@ export function Help({ title, children }: { title: string; children: ReactNode }
 export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
     <div className="mb-4">
-      <h1 className="text-2xl font-bold">{children}</h1>
-      {sub && <p className="text-sm opacity-60">{sub}</p>}
+      <h1 className="text-3xl">{children}</h1>
+      {sub && <p className="text-sm text-muted">{sub}</p>}
     </div>
   );
 }
 
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: "red" | "green" }) {
-  const color = tone === "red" ? "text-red-600" : tone === "green" ? "text-emerald-600" : "";
+  const color = tone === "red" ? "text-alert" : tone === "green" ? "text-accent" : "";
   return (
     <div className="card">
-      <div className="text-xs opacity-60">{label}</div>
-      <div className={`text-2xl font-bold ${color}`}>{value}</div>
+      <div className="text-xs text-muted">{label}</div>
+      <div className={`font-display text-2xl font-semibold tabular-nums ${color}`}>{value}</div>
     </div>
   );
 }
 
 export function ChargeStatus({ status, due }: { status: string; due: string | Date }) {
-  if (status === "paid") return <span className="badge bg-emerald-100 text-emerald-800">Pagada</span>;
+  if (status === "paid") return <span className="badge bg-accent/15 text-accent">Pagada</span>;
   return new Date(due) < new Date(today())
-    ? <span className="badge bg-red-100 text-red-800">Vencida</span>
-    : <span className="badge bg-amber-100 text-amber-800">Pendiente</span>;
+    ? <span className="badge bg-alert/15 text-alert">Vencida</span>
+    : <span className="badge border border-line text-muted">Pendiente</span>;
 }
 
-/** Institute logo (uploaded in Settings) or the default one. */
+/** Aulana mark. currentColor + accent token, so it follows light/dark mode. */
+export function Mark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden className={className}>
+      <path d="M16 4 L5 28 M16 4 L27 28" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+      <path d="M9 21 Q16 16.5 23 21" stroke="var(--accent)" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+/** Institute logo (uploaded in Settings); without one, the Aulana wordmark. */
 export function Logo({ src, alt, className }: { src?: string | null; alt: string; className?: string }) {
+  if (!src)
+    return (
+      <span className="flex items-center gap-2 font-display text-2xl font-semibold">
+        <Mark className="h-7 w-7" /> Aulana
+      </span>
+    );
   // eslint-disable-next-line @next/next/no-img-element -- URL arbitraria (Blob); next/image pediría remotePatterns
-  return <img src={src || "/logo.svg"} alt={alt} className={className} />;
+  return <img src={src} alt={alt} className={className} />;
 }
 
 export const kindLabel = (k: string) => (k === "monthly" ? "Mensualidad" : "Matrícula");

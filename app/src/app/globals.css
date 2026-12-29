@@ -1,33 +1,61 @@
 @import "tailwindcss";
 
+/*
+  Design tokens. Three base colors only: paper (background), ink (text), accent (actions).
+  Everything else is derived with color-mix so the palette can't drift.
+  --alert is semantic (overdue / errors), never decorative.
+*/
 :root {
-  --background: #f6f7fb;
-  --foreground: #171923;
+  --paper: #f4f1e8;
+  --ink: #1a1915;
+  --accent: #1f6b4f; /* chalkboard green */
+  --alert: #b3261e;
+  --surface: color-mix(in oklab, var(--paper) 55%, white);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0f1117;
-    --foreground: #e8e9ee;
+    --paper: #15140f;
+    --ink: #ece8dd;
+    --accent: #6cc49b;
+    --alert: #f2867c;
+    --surface: color-mix(in oklab, var(--paper) 92%, white);
   }
 }
+
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --color-alert: var(--alert);
+  --color-surface: var(--surface);
+  --color-line: color-mix(in oklab, var(--ink) 14%, transparent);
+  --color-wash: color-mix(in oklab, var(--ink) 5%, transparent);
+  --color-muted: color-mix(in oklab, var(--ink) 62%, var(--paper));
+
+  /* Fraunces 600/700 for display, Public Sans 400/500/600 for everything else */
+  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-public-sans);
 }
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 400;
+}
+@layer base {
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 
 @layer components {
-  .card { @apply rounded-xl border border-black/10 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/5; }
-  .btn { @apply inline-flex items-center justify-center rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50; }
-  .btn-ghost { @apply inline-flex items-center rounded-lg border border-black/15 px-3 py-1.5 text-sm hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10; }
-  .input { @apply w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-white/5; }
-  .label { @apply mb-1 block text-xs font-medium opacity-70; }
+  .card { @apply rounded-md border border-line bg-surface p-4; }
+  .btn { @apply inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-paper transition-colors hover:bg-ink disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center justify-center rounded-md border border-line px-3 py-1.5 text-sm font-medium hover:bg-wash; }
+  .input { @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm; }
+  .label { @apply mb-1 block text-xs font-medium text-muted; }
+  .link { @apply text-accent underline underline-offset-2; }
   .table { @apply w-full text-sm; }
-  .table th { @apply border-b border-black/10 px-2 py-2 text-left text-xs font-semibold uppercase opacity-60 dark:border-white/10; }
-  .table td { @apply border-b border-black/5 px-2 py-2 align-top dark:border-white/5; }
-  .badge { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }
+  .table th { @apply border-b border-line px-2 py-2 text-left text-xs font-semibold text-muted; }
+  .table td { @apply border-b border-line px-2 py-2 align-top; }
+  .badge { @apply inline-block rounded-sm px-1.5 py-0.5 text-xs font-medium; }
 }

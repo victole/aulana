@@ -24,22 +24,22 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="md:flex">
-      <aside className="border-b border-black/10 bg-white md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0 dark:border-white/10 dark:bg-white/5">
+      <aside className="border-b border-line bg-surface md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center justify-between p-4 md:block">
           <div className="flex items-center gap-3 md:block">
             <Link href="/dashboard"><Logo src={u.institute_logo} alt={u.institute_name} className="h-14 w-auto md:mb-3 md:h-auto md:w-32" /></Link>
             <div>
             <div className="font-bold">{u.institute_name}</div>
-            <div className="text-xs opacity-60">{u.name} · {u.role_name}</div>
+            <div className="text-xs text-muted">{u.name} · {u.role_name}</div>
             </div>
           </div>
           <form action={logout} className="md:mt-2">
-            <button className="text-xs underline opacity-70">Salir</button>
+            <button className="text-xs underline text-muted">Salir</button>
           </form>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:px-2">
           {links.map(([href, label]) => (
-            <Link key={href} href={href} className="shrink-0 rounded-lg px-3 py-2 text-sm whitespace-nowrap hover:bg-black/5 dark:hover:bg-white/10">
+            <Link key={href} href={href} className="shrink-0 rounded-lg px-3 py-2 text-sm whitespace-nowrap hover:bg-wash">
               {label}
             </Link>
           ))}

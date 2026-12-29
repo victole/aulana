@@ -14,7 +14,7 @@ export default async function Settings({ searchParams }: PageProps<"/settings">)
         <p>Estos datos se muestran en todo el sistema: el nombre y el logo en el menú y la pantalla de ingreso, y el contacto en el portal de los padres.</p>
         <p>Los <b>vencimientos</b> se usan como fecha sugerida al generar cuotas (se puede cambiar en cada generación). Solo los roles con permiso “Configurar datos y parámetros del instituto” ven esta pantalla.</p>
       </Help>
-      {ok && <p className="card mb-4 border-emerald-300 text-sm">✅ Configuración guardada.</p>}
+      {ok && <p className="card mb-4 border-accent text-sm">Configuración guardada.</p>}
 
       <form action={saveInstitute} className="space-y-4">
         <section className="card grid gap-3 md:grid-cols-2">
