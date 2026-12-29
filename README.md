@@ -43,7 +43,7 @@ Usuarios demo (clave `demo1234`, iguales en ambos institutos): `directora@demo.c
 cd app
 vercel link --project aulana                  # crea el proyecto
 vercel integration add neon                   # Postgres gratis; agrega DATABASE_URL al proyecto
-# Dashboard → Storage → Create → Blob → conectar al proyecto (agrega BLOB_READ_WRITE_TOKEN)
+vercel blob create-store aulana-files --access private --region gru1   # y: vercel storage connect <storeId> --project aulana --yes
 vercel env add SESSION_SECRET production      # valor: openssl rand -hex 32
 vercel env pull .env.local --yes
 npm run db:seed                               # carga la demo en Neon
@@ -57,10 +57,12 @@ vercel deploy --prod
 | `MP_ACCESS_TOKEN` | MercadoPago → Tus integraciones → Credenciales (usar las de **prueba** primero) | Botón "Simular pago" |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Meta for Developers → app WhatsApp Business | Envío simulado + link `wa.me` |
 | `WHATSAPP_TEMPLATE` | Plantilla aprobada por Meta con un parámetro `{{1}}` | Texto libre (solo funciona si la familia escribió en las últimas 24 h) |
-| `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob | Archivos en `public/uploads` (solo local) |
+| `BLOB_STORE_ID` | Vercel → Storage → Blob (store privado, OIDC) | Archivos en `.uploads/` (solo local) |
 | `SALES_EMAIL` | Tu email de ventas | El botón "Quiero Aulana" de la landing lleva a la demo |
 
 Webhook de MercadoPago: se configura solo en cada pago (`https://TU-DOMINIO/api/mp/webhook`), requiere HTTPS (o sea, en Vercel).
+
+Documentación operativa completa (DNS, email, how-tos, diagramas): página **Aulana** en Notion.
 
 ## Próximos pasos (después del MVP)
 
