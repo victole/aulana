@@ -107,7 +107,8 @@ create table if not exists documents (
   uploaded_by int references users on delete set null,
   kind text not null check (kind in ('material', 'submission')),
   title text not null,
-  url text not null,
+  file_path text not null,                  -- private storage pathname: <slug>/documents/course-<id>/...
+  size int not null default 0,              -- bytes, for per-institute storage usage
   created_at timestamptz not null default now()
 );
 create index if not exists documents_course on documents (course_id);
@@ -149,3 +150,9 @@ $$;
 alter table institutes add column if not exists slug text unique;
 alter table users drop constraint if exists users_email_key;
 create unique index if not exists users_institute_email on users (institute_id, email);
+
+-- Per-institute private storage (Dec 2026): documents keep a storage pathname instead of a public URL.
+-- Safe to re-run; the url column only existed while documents were still empty.
+alter table documents drop column if exists url;
+alter table documents add column if not exists file_path text not null;
+alter table documents add column if not exists size int not null default 0;

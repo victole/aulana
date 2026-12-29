@@ -7,7 +7,7 @@ import { sql } from "./db";
 import { can, canSeeCourse, checkPassword, currentInstitute, endSession, hashPassword, requireUser, startSession, tenantUrl } from "./auth";
 import { PERMISSIONS } from "./permissions";
 import { buildCharges, type BillableStudent, type Kind, type Promotion } from "./pricing";
-import { createPreference, mpEnabled, saveFile, sendWhatsApp } from "./integrations";
+import { createPreference, deleteFile, mpEnabled, saveFile, sendWhatsApp } from "./integrations";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const num = (f: FormData, k: string) => Number(f.get(k) || 0);
@@ -65,7 +65,7 @@ export async function saveInstitute(f: FormData) {
     address: str(f, "address") || null,
     monthly_due_day: dueDay,
     enrollment_due: enrollmentDue,
-    ...(logo?.size ? { logo_url: await saveFile(logo) } : {}),
+    ...(logo?.size ? { logo_url: `/files/${await saveFile(`${u.institute_slug}/branding`, logo)}` } : {}),
     ...(f.get("reset_logo") === "on" ? { logo_url: null } : {}),
   })} where id = ${u.institute_id}`;
   redirect("/settings?saved=1");
@@ -284,14 +284,16 @@ export async function uploadDocument(f: FormData) {
   await sql`insert into documents ${sql({
     institute_id: u.institute_id, course_id: courseId, uploaded_by: u.id, kind,
     student_id: kind === "submission" ? u.student_id : null,
-    title: str(f, "title") || file.name, url: await saveFile(file),
+    title: str(f, "title") || file.name, size: file.size,
+    file_path: await saveFile(`${u.institute_slug}/documents/course-${courseId}`, file),
   })}`;
   refresh();
 }
 
 export async function deleteDocument(f: FormData) {
   const u = await requireUser();
-  await sql`delete from documents where id = ${num(f, "id")} and institute_id = ${u.institute_id}
-            and (uploaded_by = ${u.id} or ${can(u, "admin.courses")})`;
+  const [d] = await sql`delete from documents where id = ${num(f, "id")} and institute_id = ${u.institute_id}
+            and (uploaded_by = ${u.id} or ${can(u, "admin.courses")}) returning file_path`;
+  if (d) await deleteFile(d.file_path);
   refresh();
 }

@@ -1,11 +1,15 @@
 import { currentInstitute, requireUser } from "@/lib/auth";
+import { sql } from "@/lib/db";
 import { saveInstitute } from "@/lib/actions";
 import { Help, Logo, Title } from "@/components/ui";
 
 export default async function Settings({ searchParams }: PageProps<"/settings">) {
-  await requireUser("admin.settings");
+  const u = await requireUser("admin.settings");
   const i = (await currentInstitute())!; // requireUser above guarantees a tenant
   const ok = (await searchParams).saved;
+  const [usage] = await sql`select count(*)::int as files, coalesce(sum(size), 0)::bigint as bytes from documents where institute_id = ${u.institute_id}`;
+  const kb = Number(usage.bytes) / 1024;
+  const used = kb < 1024 ? `${Math.ceil(kb)} KB` : `${(kb / 1024).toFixed(1)} MB`;
 
   return (
     <>
@@ -41,6 +45,11 @@ export default async function Settings({ searchParams }: PageProps<"/settings">)
           <h2 className="font-semibold md:col-span-2">Cobranza</h2>
           <div><label className="label">Día de vencimiento de la mensualidad (1 a 28)</label><input className="input" name="monthly_due_day" type="number" min="1" max="28" required defaultValue={i.monthly_due_day} /></div>
           <div><label className="label">Vencimiento de la matrícula (MM-DD)</label><input className="input" name="enrollment_due" required pattern="(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])" defaultValue={i.enrollment_due} placeholder="03-01" /></div>
+        </section>
+
+        <section className="card text-sm">
+          <h2 className="mb-1 font-semibold">Almacenamiento</h2>
+          <p className="text-muted">{usage.files === 1 ? "1 archivo" : `${usage.files} archivos`} de clase · {used} usados. Los archivos son privados: solo los ven usuarios de este instituto con acceso al curso.</p>
         </section>
 
         <button className="btn">Guardar configuración</button>

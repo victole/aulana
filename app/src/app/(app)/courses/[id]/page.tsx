@@ -40,7 +40,7 @@ export default async function Course({ params }: PageProps<"/courses/[id]">) {
         <ul className="divide-y divide-line">
           {materials.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-              <a href={d.url} target="_blank" className="link">{d.title}</a>
+              <a href={`/files/${d.file_path}`} target="_blank" className="link">{d.title}</a>
               <span className="flex items-center gap-2 text-xs text-muted">
                 {fmtDate(d.created_at)}
                 {(admin || d.uploaded_by === u.id) && (
@@ -61,7 +61,7 @@ export default async function Course({ params }: PageProps<"/courses/[id]">) {
             {submissions.map((d) => (
               <tr key={d.id}>
                 {staff && <td>{d.student}</td>}
-                <td><a href={d.url} target="_blank" className="link">{d.title}</a></td>
+                <td><a href={`/files/${d.file_path}`} target="_blank" className="link">{d.title}</a></td>
                 <td className="text-xs text-muted">{fmtDate(d.created_at)}</td>
               </tr>
             ))}

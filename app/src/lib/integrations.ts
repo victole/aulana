@@ -1,7 +1,7 @@
 // External services. Each one has a demo mode when credentials are missing,
 // so the MVP can be fully tried without MercadoPago / Meta / Blob accounts.
-import { put } from "@vercel/blob";
-import { mkdir, writeFile } from "node:fs/promises";
+import { del, get, put } from "@vercel/blob";
+import { mkdir, readFile as fsRead, unlink, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
@@ -63,17 +63,35 @@ export async function sendWhatsApp(phone: string, body: string): Promise<{ statu
   return res.ok ? { status: "sent" } : { status: "error", error: (await res.text()).slice(0, 500) };
 }
 
-// ---------- Files (Vercel Blob; locally, public/uploads) ----------
-export async function saveFile(file: File) {
-  const safe = file.name.replace(/[^\w.-]/g, "_");
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const blob = await put(`docs/${safe}`, file, { access: "public", addRandomSuffix: true });
-    return blob.url;
+// ---------- Files: one private store, one folder per institute ----------
+// Pathnames look like "<slug>/documents/course-<id>/<uuid>-<name>" or "<slug>/branding/<uuid>-<name>".
+// Nothing is publicly addressable: files are served by /files/[...path], which checks tenant and access.
+// Locally (no Blob credentials) they go to .uploads/, outside public/.
+const blobEnabled = () => !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+const LOCAL = path.join(process.cwd(), ".uploads");
+
+export async function saveFile(folder: string, file: File) {
+  const pathname = `${folder}/${randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
+  if (blobEnabled()) await put(pathname, file, { access: "private", contentType: file.type || undefined });
+  else {
+    await mkdir(path.dirname(path.join(LOCAL, pathname)), { recursive: true });
+    await writeFile(path.join(LOCAL, pathname), Buffer.from(await file.arrayBuffer()));
   }
-  // ponytail: local dev only; Vercel disk is not persistent → configure Blob
-  const name = `${randomUUID()}-${safe}`;
-  const dir = path.join(process.cwd(), "public", "uploads");
-  await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
-  return `/uploads/${name}`;
+  return pathname;
+}
+
+export async function readFile(pathname: string): Promise<{ body: BodyInit; type: string } | null> {
+  if (blobEnabled()) {
+    const r = await get(pathname, { access: "private" }).catch(() => null);
+    return r?.statusCode === 200 ? { body: r.stream, type: r.blob.contentType } : null;
+  }
+  const full = path.join(LOCAL, pathname);
+  if (!full.startsWith(LOCAL + path.sep)) return null; // no ../ escapes
+  const data = await fsRead(full).catch(() => null);
+  return data && { body: new Uint8Array(data), type: "application/octet-stream" };
+}
+
+export async function deleteFile(pathname: string) {
+  if (blobEnabled()) await del(pathname).catch(() => {});
+  else await unlink(path.join(LOCAL, pathname)).catch(() => {});
 }
