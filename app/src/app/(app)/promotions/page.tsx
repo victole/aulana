@@ -1,26 +1,20 @@
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { deletePromotion, savePromotion, togglePromotion } from "@/lib/actions";
-import { Help, Title, money } from "@/components/ui";
+import { Help, Title } from "@/components/ui";
+import { getT, type T } from "@/lib/i18n";
 import type { Promotion } from "@/lib/pricing";
 
-const APPLIES = { monthly: "mensualidad", enrollment: "matrícula", both: "mensualidad y matrícula" } as Record<string, string>;
-
-function describe(p: Promotion, names: Map<string, string>) {
-  const who =
-    p.scope === "student" ? `al alumno ${names.get(`s${p.target_id}`) ?? "?"}`
-    : p.scope === "course" ? `a los alumnos de ${names.get(`c${p.target_id}`) ?? "?"}`
-    : p.target_id ? `a la ${names.get(`f${p.target_id}`) ?? "familia ?"}` : "a cualquier familia";
-  const cond = [
-    p.min_siblings > 1 && `si la familia tiene ${p.min_siblings} o más alumnos`,
-    p.from_position > 1 && `desde el ${p.from_position}º hijo`,
-  ].filter(Boolean).join(", ");
-  const amount = p.discount_type === "percent" ? `${p.value}%` : money(p.value);
-  return `${amount} de descuento en ${APPLIES[p.applies_to]} ${who}${cond ? `, ${cond}` : ""}.`;
+function describe(p: Promotion, names: Map<string, string>, t: T) {
+  const target = p.target_id ? names.get(`${p.scope[0]}${p.target_id}`) ?? null : null;
+  return t.promotions.describe({
+    amount: p.discount_type === "percent" ? `${p.value}%` : t.money(p.value),
+    applies: p.applies_to, scope: p.scope, target, minSiblings: p.min_siblings, fromPosition: p.from_position,
+  });
 }
 
 export default async function Promotions() {
-  const u = await requireUser("admin.promotions");
+  const [u, t] = await Promise.all([requireUser("admin.promotions"), getT()]);
   const I = u.institute_id;
   const promos = await sql<(Promotion & { id: number })[]>`select * from promotions where institute_id = ${I} order by id`;
   const [families, courses, students] = await Promise.all([
@@ -36,64 +30,60 @@ export default async function Promotions() {
 
   return (
     <>
-      <Title>Promociones</Title>
-      <Help title="Descuentos automáticos">
-        <p>Definí reglas y el sistema las aplica solo al generar cuotas. Ejemplos:</p>
-        <ul className="list-disc pl-5">
-          <li><b>Hermanos:</b> “Todas las familias”, mínimo 2 alumnos, desde el 2º hijo, 20% en mensualidad.</li>
-          <li><b>Beca:</b> elegí el alumno, 50%.</li>
-          <li><b>Promo de curso:</b> elegí el curso, $5.000 fijos de descuento en matrícula.</li>
-        </ul>
-        <p>Si a una cuota le aplican varias, se usa <b>la de mayor descuento</b> (no se suman). Cambiar una promoción no modifica cuotas ya generadas.</p>
+      <Title>{t.promotions.title}</Title>
+      <Help title={t.promotions.helpTitle}>
+        <p>{t.promotions.helpIntro}</p>
+        <ul className="list-disc pl-5">{t.promotions.examples.map((e, i) => <li key={i}>{e}</li>)}</ul>
+        <p>{t.promotions.helpOutro}</p>
       </Help>
 
       <div className="mb-6 space-y-2">
         {promos.map((p) => (
           <div key={p.id} className={`card flex flex-wrap items-center justify-between gap-2 ${p.active ? "" : "text-muted"}`}>
             <div>
-              <div className="font-semibold">{p.name} {!p.active && <span className="badge bg-line">pausada</span>}</div>
-              <div className="text-sm text-muted">{describe(p, names)}</div>
+              <div className="font-semibold">{p.name} {!p.active && <span className="badge bg-line">{t.promotions.paused}</span>}</div>
+              <div className="text-sm text-muted">{describe(p, names, t)}</div>
             </div>
             <div className="flex gap-2">
-              <form action={togglePromotion}><input type="hidden" name="id" value={p.id} /><button className="btn-ghost">{p.active ? "Pausar" : "Activar"}</button></form>
-              <form action={deletePromotion}><input type="hidden" name="id" value={p.id} /><button className="btn-ghost text-alert">Borrar</button></form>
+              <form action={togglePromotion}><input type="hidden" name="id" value={p.id} /><button className="btn-ghost">{p.active ? t.promotions.pause : t.promotions.activate}</button></form>
+              <form action={deletePromotion}><input type="hidden" name="id" value={p.id} /><button className="btn-ghost text-alert">{t.common.delete}</button></form>
             </div>
           </div>
         ))}
-        {!promos.length && <p className="text-sm text-muted">No hay promociones.</p>}
+        {!promos.length && <p className="text-sm text-muted">{t.promotions.empty}</p>}
       </div>
 
       <form action={savePromotion} className="card grid gap-3 md:grid-cols-3">
-        <h2 className="font-semibold md:col-span-3">Nueva promoción</h2>
-        <div className="md:col-span-3"><label className="label">Nombre</label><input className="input" name="name" required placeholder="Hermanos 20%" /></div>
+        <h2 className="font-semibold md:col-span-3">{t.promotions.newPromotion}</h2>
+        <div className="md:col-span-3"><label className="label">{t.common.name}</label><input className="input" name="name" required placeholder={t.promotions.namePlaceholder} /></div>
         <div className="md:col-span-3">
-          <label className="label">¿A quién se aplica?</label>
+          <label className="label">{t.promotions.target}</label>
           <select className="input" name="target" defaultValue="">
-            <option value="">Todas las familias</option>
-            <optgroup label="Una familia">{families.map((x) => <option key={`f${x.id}`} value={`family:${x.id}`}>{x.name}</option>)}</optgroup>
-            <optgroup label="Un curso">{courses.map((x) => <option key={`c${x.id}`} value={`course:${x.id}`}>{x.name}</option>)}</optgroup>
-            <optgroup label="Un alumno">{students.map((x) => <option key={`s${x.id}`} value={`student:${x.id}`}>{x.name}</option>)}</optgroup>
+            <option value="">{t.promotions.allFamilies}</option>
+            <optgroup label={t.promotions.oneFamily}>{families.map((x) => <option key={`f${x.id}`} value={`family:${x.id}`}>{x.name}</option>)}</optgroup>
+            <optgroup label={t.promotions.oneCourse}>{courses.map((x) => <option key={`c${x.id}`} value={`course:${x.id}`}>{x.name}</option>)}</optgroup>
+            <optgroup label={t.promotions.oneStudent}>{students.map((x) => <option key={`s${x.id}`} value={`student:${x.id}`}>{x.name}</option>)}</optgroup>
           </select>
         </div>
-        <div><label className="label">Mínimo de alumnos en la familia</label><input className="input" type="number" name="min_siblings" min="1" defaultValue="1" /></div>
-        <div><label className="label">Aplicar desde el hijo Nº</label><input className="input" type="number" name="from_position" min="1" defaultValue="1" /></div>
+        <div><label className="label">{t.promotions.minSiblings}</label><input className="input" type="number" name="min_siblings" min="1" defaultValue="1" /></div>
+        <div><label className="label">{t.promotions.fromPosition}</label><input className="input" type="number" name="from_position" min="1" defaultValue="1" /></div>
         <div>
-          <label className="label">Se aplica a</label>
+          <label className="label">{t.promotions.appliesTo}</label>
           <select className="input" name="applies_to" defaultValue="monthly">
-            <option value="monthly">Mensualidad</option>
-            <option value="enrollment">Matrícula</option>
-            <option value="both">Ambas</option>
+            <option value="monthly">{t.promotions.monthly}</option>
+            <option value="enrollment">{t.promotions.enrollment}</option>
+            <option value="both">{t.promotions.both}</option>
           </select>
         </div>
         <div>
-          <label className="label">Tipo</label>
+          <label className="label">{t.promotions.type}</label>
           <select className="input" name="discount_type" defaultValue="percent">
-            <option value="percent">Porcentaje (%)</option>
-            <option value="fixed">Monto fijo ($)</option>
+            <option value="percent">{t.promotions.percent}</option>
+            <option value="fixed">{t.promotions.fixed}</option>
           </select>
         </div>
-        <div><label className="label">Valor</label><input className="input" type="number" name="value" min="0" required placeholder="20" /></div>
-        <button className="btn md:col-span-3">Crear promoción</button>
+        <div><label className="label">{t.promotions.value}</label><input className="input" type="number" name="value" min="0" required placeholder="20" /></div>
+        <button className="btn md:col-span-3">{t.promotions.create}</button>
       </form>
     </>
   );

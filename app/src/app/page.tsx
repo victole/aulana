@@ -3,35 +3,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tenantSlug, tenantUrl } from "@/lib/auth";
-import { Mark } from "@/components/ui";
+import { LangSwitch, Mark } from "@/components/ui";
+import { getT } from "@/lib/i18n";
 
-export const metadata: Metadata = {
-  title: "Aulana — gestión para institutos",
-  description: "Alumnos, familias, cuotas con descuentos automáticos, cobro con MercadoPago y avisos por WhatsApp.",
-};
-
-// What it does, in the director's words. No icons: the text carries it.
-const FEATURES = [
-  ["Familias, no planillas", "Los hermanos quedan agrupados. El buscador encuentra a “Benjamín” aunque escribas “benjamn”."],
-  ["Cuotas que se calculan solas", "Matrícula y mensualidades en un clic. Las promociones —el 20% al segundo hijo, una beca— se aplican sin que nadie haga cuentas."],
-  ["Cobro con MercadoPago", "Cada familia ve su cuenta corriente y paga desde el celular. El pago se acredita solo."],
-  ["Recordatorios por WhatsApp", "A todas las familias, a un curso o solo a las que deben."],
-  ["Material de clase", "El profesor sube la foto del pizarrón durante la clase; el alumno entrega la tarea desde su teléfono."],
-  ["Cada uno ve lo suyo", "Dirección, secretaría, profesores, padres y alumnos. Los permisos los decide el instituto."],
-];
-
-const PLANS = [
-  ["Base", "USD 30 / mes", "Hasta 300 alumnos. Todas las funciones. WhatsApp manual, sin costo por mensaje."],
-  ["Pro", "USD 90 / mes", "Hasta 1.000 alumnos. WhatsApp automático con 1.000 mensajes incluidos."],
-  ["A medida", "Consultar", "Más alumnos, varias sedes o migración de datos especial."],
-];
-
-const FAQ = [
-  ["¿Hay que instalar algo?", "No. Funciona en el navegador de cualquier celular o computadora."],
-  ["¿Puedo traer mis planillas?", "Sí. En la puesta en marcha cargamos tus cursos, familias y alumnos."],
-  ["¿Cuánto cobra MercadoPago?", "Lo que indique tu cuenta de MercadoPago. Aulana no suma comisión por pago."],
-  ["¿Mis datos quedan separados de otros institutos?", "Sí. Cada instituto ve únicamente sus propios datos."],
-];
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t.landing.metaTitle, description: t.landing.metaDescription };
+}
 
 function Shot({ src, alt, width, height, caption, className = "" }: { src: string; alt: string; width: number; height: number; caption: string; className?: string }) {
   return (
@@ -44,9 +22,10 @@ function Shot({ src, alt, width, height, caption, className = "" }: { src: strin
 
 export default async function Landing() {
   if (await tenantSlug()) redirect("/dashboard"); // an institute's subdomain goes straight to its app
-  const demo = await tenantUrl("demo", "/login");
+  const [demo, t] = await Promise.all([tenantUrl("demo", "/login"), getT()]);
+  const L = t.landing;
   const sales = process.env.SALES_EMAIL;
-  const contact = sales ? `mailto:${sales}?subject=${encodeURIComponent("Quiero Aulana para mi instituto")}` : demo;
+  const contact = sales ? `mailto:${sales}?subject=${encodeURIComponent(L.mailSubject)}` : demo;
 
   return (
     <div className="mx-auto max-w-6xl px-4 md:px-8">
@@ -55,42 +34,38 @@ export default async function Landing() {
           <Mark className="h-7 w-7" /> Aulana
         </Link>
         <nav className="flex items-center gap-5 text-sm font-medium">
-          <a href="#precios" className="hidden hover:underline sm:inline">Precios</a>
-          <Link href="/login" className="hover:underline">Ingresar</Link>
+          <a href="#pricing" className="hidden hover:underline sm:inline">{L.pricingLink}</a>
+          <Link href="/login" className="hover:underline">{L.login}</Link>
+          <LangSwitch />
         </nav>
       </header>
 
       {/* Hero: text left (7 cols), real product shot right, dropped lower to break the axis */}
       <section className="grid gap-10 border-t border-line pt-12 pb-20 md:grid-cols-12 md:pt-20">
         <div className="md:col-span-7">
-          <h1 className="text-5xl leading-[1.05] font-bold md:text-7xl">
-            Tu instituto,<br />en orden.
-          </h1>
-          <p className="mt-6 max-w-xl text-lg text-muted">
-            Alumnos, familias y cuotas en un solo lugar. Las promociones se aplican solas, las familias pagan con MercadoPago
-            y los recordatorios salen por WhatsApp.
-          </p>
+          <h1 className="text-5xl leading-[1.05] font-bold md:text-7xl">{L.heroTitle}</h1>
+          <p className="mt-6 max-w-xl text-lg text-muted">{L.heroText}</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <a href={demo} className="btn px-5 py-3 text-base">Probar la demo</a>
-            <a href={contact} className="text-sm font-medium underline underline-offset-4">Quiero Aulana para mi instituto</a>
+            <a href={demo} className="btn px-5 py-3 text-base">{L.tryDemo}</a>
+            <a href={contact} className="text-sm font-medium underline underline-offset-4">{L.wantIt}</a>
           </div>
           <p className="mt-4 text-sm text-muted">
-            Demo con datos de ejemplo: <code>directora@demo.com</code> / <code>demo1234</code>
+            {L.demoNote} <code>directora@demo.com</code> / <code>demo1234</code>
           </p>
         </div>
         <Shot
           className="md:col-span-4 md:col-start-9 md:mt-24"
-          src="/landing/cuenta-familia.png" width={780} height={1500}
-          alt="Cuenta corriente de una familia en el celular, con cuotas pagas y pendientes"
-          caption="Lo que ve una familia en su celular. Datos de ejemplo."
+          src={L.images.account} width={780} height={1500}
+          alt={L.shotAccountAlt}
+          caption={L.shotAccountCaption}
         />
       </section>
 
       {/* Features: sticky heading in a narrow column, ruled list in the wide one */}
       <section className="grid gap-8 border-t border-line py-16 md:grid-cols-12">
-        <h2 className="text-3xl md:sticky md:top-8 md:col-span-4 md:self-start">Lo que deja de ser un problema</h2>
+        <h2 className="text-3xl md:sticky md:top-8 md:col-span-4 md:self-start">{L.featuresTitle}</h2>
         <ol className="md:col-span-7 md:col-start-6">
-          {FEATURES.map(([title, text], i) => (
+          {L.features.map(([title, text], i) => (
             <li key={title} className="grid grid-cols-[3rem_1fr] gap-x-4 border-b border-line py-5 first:pt-0">
               <span aria-hidden className="font-display text-xl font-semibold text-accent tabular-nums">{String(i + 1).padStart(2, "0")}</span>
               <div>
@@ -105,36 +80,32 @@ export default async function Landing() {
       {/* Wide product shot, offset one column to the right */}
       <section className="grid border-t border-line py-16 md:grid-cols-12">
         <div className="mb-6 md:col-span-4">
-          <h2 className="text-3xl">Un clic por mes</h2>
-          <p className="mt-3 text-muted">
-            Generás las cuotas del mes y ves al instante cuánto se facturó, cuánto se cobró y quién debe. Los descuentos ya están aplicados.
-          </p>
+          <h2 className="text-3xl">{L.monthTitle}</h2>
+          <p className="mt-3 text-muted">{L.monthText}</p>
         </div>
         <Shot
           className="md:col-span-8 md:col-start-5"
-          src="/landing/cuotas.png" width={1600} height={1000}
-          alt="Pantalla de cuotas y cobros con totales facturado, cobrado y pendiente"
-          caption="Cuotas y cobros, vista de la dirección. Datos de ejemplo."
+          src={L.images.billing} width={1600} height={1000}
+          alt={L.shotBillingAlt}
+          caption={L.shotBillingCaption}
         />
       </section>
 
       <section className="grid gap-8 border-t border-line py-16 md:grid-cols-12">
-        <h2 className="text-3xl md:col-span-4">Cómo se empieza</h2>
+        <h2 className="text-3xl md:col-span-4">{L.startTitle}</h2>
         <ol className="space-y-6 md:col-span-7 md:col-start-6">
-          <li><b>Nos pasás tus planillas.</b> <span className="text-muted">Cursos, familias y alumnos; los cargamos nosotros.</span></li>
-          <li><b>Configurás tus reglas.</b> <span className="text-muted">Valores, vencimientos, promociones y quién ve qué.</span></li>
-          <li><b>Avisás a las familias.</b> <span className="text-muted">Reciben su acceso y pagan desde el celular.</span></li>
+          {L.steps.map(([head, text]) => <li key={head}><b>{head}</b> <span className="text-muted">{text}</span></li>)}
         </ol>
       </section>
 
-      <section id="precios" className="grid gap-8 border-t border-line py-16 md:grid-cols-12">
+      <section id="pricing" className="grid gap-8 border-t border-line py-16 md:grid-cols-12">
         <div className="md:col-span-4">
-          <h2 className="text-3xl">Precios</h2>
-          <p className="mt-3 text-sm text-muted">Precio final por instituto. La puesta en marcha se cotiza aparte, una sola vez.</p>
+          <h2 className="text-3xl">{L.pricingTitle}</h2>
+          <p className="mt-3 text-sm text-muted">{L.pricingNote}</p>
         </div>
         <table className="md:col-span-7 md:col-start-6">
           <tbody>
-            {PLANS.map(([name, price, text]) => (
+            {L.plans.map(([name, price, text]) => (
               <tr key={name} className="border-b border-line align-top">
                 <th className="py-5 pr-6 text-left font-display text-xl font-semibold whitespace-nowrap">{name}</th>
                 <td className="py-5">
@@ -146,14 +117,14 @@ export default async function Landing() {
           </tbody>
         </table>
         <div className="md:col-span-7 md:col-start-6">
-          <a href={contact} className="btn">Consultar por mi instituto</a>
+          <a href={contact} className="btn">{L.askForMine}</a>
         </div>
       </section>
 
       <section className="grid gap-8 border-t border-line py-16 md:grid-cols-12">
-        <h2 className="text-3xl md:col-span-4">Preguntas</h2>
+        <h2 className="text-3xl md:col-span-4">{L.faqTitle}</h2>
         <div className="md:col-span-7 md:col-start-6">
-          {FAQ.map(([q, a]) => (
+          {L.faq.map(([q, a]) => (
             <details key={q} className="border-b border-line py-4">
               <summary className="cursor-pointer font-semibold">{q}</summary>
               <p className="mt-2 text-muted">{a}</p>
@@ -164,7 +135,7 @@ export default async function Landing() {
 
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line py-8 text-sm text-muted">
         <span className="flex items-center gap-2 font-display text-base font-semibold text-ink"><Mark className="h-5 w-5" /> Aulana</span>
-        <Link href="/login" className="hover:underline">Ingresar</Link>
+        <Link href="/login" className="hover:underline">{L.login}</Link>
       </footer>
     </div>
   );

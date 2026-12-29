@@ -1,10 +1,6 @@
 import type { ReactNode } from "react";
-
-export const money = (n: number) =>
-  new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(n);
-
-export const fmtDate = (d: string | Date | null) =>
-  d ? new Date(d).toLocaleDateString("es-AR", { timeZone: "UTC" }) : "—";
+import { setLocale } from "@/lib/actions";
+import { getT, LOCALES } from "@/lib/i18n";
 
 export const today = () => new Date().toISOString().slice(0, 10);
 
@@ -37,11 +33,27 @@ export function Stat({ label, value, tone }: { label: string; value: ReactNode; 
   );
 }
 
-export function ChargeStatus({ status, due }: { status: string; due: string | Date }) {
-  if (status === "paid") return <span className="badge bg-accent/15 text-accent">Pagada</span>;
+export async function ChargeStatus({ status, due }: { status: string; due: string | Date }) {
+  const t = await getT();
+  if (status === "paid") return <span className="badge bg-accent/15 text-accent">{t.chargeStatus.paid}</span>;
   return new Date(due) < new Date(today())
-    ? <span className="badge bg-alert/15 text-alert">Vencida</span>
-    : <span className="badge border border-line text-muted">Pendiente</span>;
+    ? <span className="badge bg-alert/15 text-alert">{t.chargeStatus.overdue}</span>
+    : <span className="badge border border-line text-muted">{t.chargeStatus.pending}</span>;
+}
+
+/** EN / ES switch. A plain form, so it works without client JS. */
+export async function LangSwitch({ className = "" }: { className?: string }) {
+  const t = await getT();
+  return (
+    <form action={setLocale} className={`flex items-center gap-1 text-xs ${className}`} aria-label={t.common.language}>
+      {LOCALES.map((l) => (
+        <button key={l} name="lang" value={l} aria-pressed={t.locale === l}
+          className={`rounded-sm px-1.5 py-0.5 uppercase ${t.locale === l ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+          {l}
+        </button>
+      ))}
+    </form>
+  );
 }
 
 /** Aulana mark. currentColor + accent token, so it follows light/dark mode. */
@@ -62,11 +74,7 @@ export function Logo({ src, alt, className }: { src?: string | null; alt: string
         <Mark className="h-7 w-7" /> Aulana
       </span>
     );
-  // eslint-disable-next-line @next/next/no-img-element -- URL arbitraria (Blob); next/image pediría remotePatterns
+  // eslint-disable-next-line @next/next/no-img-element -- arbitrary URL (/files route); next/image would need remotePatterns
   return <img src={src} alt={alt} className={className} />;
 }
 
-export const kindLabel = (k: string) => (k === "monthly" ? "Mensualidad" : "Matrícula");
-
-const PAYMENT: Record<string, string> = { cash: "efectivo", mercadopago: "MercadoPago", demo: "demo" };
-export const paymentLabel = (m: string) => PAYMENT[m] ?? m;

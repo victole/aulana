@@ -2,16 +2,11 @@ import { currentInstitute, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { payCharge } from "@/lib/actions";
 import { mpEnabled } from "@/lib/integrations";
-import { ChargeStatus, Help, Title, fmtDate, kindLabel, money } from "@/components/ui";
-
-const MSG: Record<string, string> = {
-  ok: "¡Pago registrado! Gracias.",
-  pending: "El pago quedó pendiente de acreditación (ej. efectivo). Se actualizará solo.",
-  error: "El pago no se completó. Podés intentar de nuevo.",
-};
+import { ChargeStatus, Help, Title } from "@/components/ui";
+import { getT } from "@/lib/i18n";
 
 export default async function Account({ searchParams }: PageProps<"/account">) {
-  const u = await requireUser("family.account");
+  const [u, t] = await Promise.all([requireUser("family.account"), getT()]);
   const payment = String((await searchParams).payment ?? "");
   const charges = u.family_id
     ? await sql`select ch.*, s.name as student from charges ch join students s on s.id = ch.student_id
@@ -24,31 +19,30 @@ export default async function Account({ searchParams }: PageProps<"/account">) {
 
   return (
     <>
-      <Title>Cuenta corriente</Title>
-      <Help title="Tu cuenta con el instituto">
-        <p>Acá ves todas las cuotas de tus hijos: cuáles están pagas y cuáles se deben. Tocá <b>Pagar</b> para abonar con MercadoPago (tarjeta, dinero en cuenta o efectivo en Rapipago/Pago Fácil).</p>
-        <p>Los descuentos por hermanos u otras promociones ya están aplicados.</p>
-        {contact.length > 0 && <p>¿Dudas? Contactá a {inst.name}: {contact.join(" · ")}</p>}
+      <Title>{t.account.title}</Title>
+      <Help title={t.account.helpTitle}>
+        {t.account.help.map((p, i) => <p key={i}>{p}</p>)}
+        {contact.length > 0 && <p>{t.account.contact(inst.name, contact.join(" · "))}</p>}
       </Help>
-      {MSG[payment] && <p className="card mb-4 text-sm">{MSG[payment]}</p>}
+      {t.account.payment[payment] && <p className="card mb-4 text-sm">{t.account.payment[payment]}</p>}
       <div className="card mb-4">
-        <div className="text-sm text-muted">Saldo pendiente</div>
-        <div className={`text-3xl font-bold ${debt ? "text-alert" : "text-accent"}`}>{money(debt)}</div>
+        <div className="text-sm text-muted">{t.account.balance}</div>
+        <div className={`text-3xl font-bold ${debt ? "text-alert" : "text-accent"}`}>{t.money(debt)}</div>
       </div>
       <div className="space-y-2">
         {charges.map((c) => (
           <div key={c.id} className="card flex items-center justify-between gap-3">
             <div>
-              <div className="font-medium">{kindLabel(c.kind)} {c.period} · {c.student}</div>
+              <div className="font-medium">{t.kind[c.kind]} {c.period} · {c.student}</div>
               <div className="text-xs text-muted">
-                Vence {fmtDate(c.due_date)}{c.discount > 0 && <> · <span className="text-accent">{c.promo}: -{money(c.discount)}</span></>}
-                {c.paid_at && <> · pagada el {fmtDate(c.paid_at)}</>}
+                {t.account.due(t.date(c.due_date))}{c.discount > 0 && <> · <span className="text-accent">{c.promo}: -{t.money(c.discount)}</span></>}
+                {c.paid_at && <> · {t.account.paidOn(t.date(c.paid_at))}</>}
               </div>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
-              <div className="font-bold">{money(c.amount)}</div>
+              <div className="font-bold">{t.money(c.amount)}</div>
               {c.status === "pending"
-                ? <form action={payCharge}><input type="hidden" name="id" value={c.id} /><button className="btn">{demo ? "Simular pago" : "Pagar"}</button></form>
+                ? <form action={payCharge}><input type="hidden" name="id" value={c.id} /><button className="btn">{demo ? t.account.simulate : t.account.pay}</button></form>
                 : <ChargeStatus status={c.status} due={c.due_date} />}
             </div>
           </div>

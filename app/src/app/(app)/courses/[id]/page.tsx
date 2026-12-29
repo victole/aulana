@@ -2,12 +2,13 @@ import { notFound } from "next/navigation";
 import { can, canSeeCourse } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { deleteDocument, saveCourse, uploadDocument } from "@/lib/actions";
-import { Help, Title, fmtDate } from "@/components/ui";
+import { Help, Title } from "@/components/ui";
+import { getT } from "@/lib/i18n";
 import { CourseFields } from "@/components/course-fields";
 
 export default async function Course({ params }: PageProps<"/courses/[id]">) {
   const id = Number((await params).id);
-  const u = await canSeeCourse(id);
+  const [u, t] = await Promise.all([canSeeCourse(id), getT()]);
   if (!u) notFound();
   const [c] = await sql`select c.*, t.name as teacher from courses c left join users t on t.id = c.teacher_id where c.id = ${id}`;
   const admin = can(u, "admin.courses");
@@ -28,54 +29,52 @@ export default async function Course({ params }: PageProps<"/courses/[id]">) {
 
   return (
     <>
-      <Title sub={`${c.schedule ?? ""} · Prof. ${c.teacher ?? "sin asignar"}`}>{c.name}</Title>
-      <Help title={staff ? "Tu clase" : "Tu curso"}>
-        {staff
-          ? <p>Subí material (PDF, fotos, audios) para que los alumnos lo vean desde su celular. Abajo ves las tareas que entregaron.</p>
-          : <p>Acá está el material que sube tu profesor. Para entregar una tarea, sacale una foto o subí el archivo en “Entregar tarea”.</p>}
+      <Title sub={t.courses.teacherSub(c.schedule ?? "", c.teacher)}>{c.name}</Title>
+      <Help title={staff ? t.courses.yourClass : t.courses.yourCourse}>
+        <p>{staff ? t.courses.helpStaff : t.courses.helpStudent}</p>
       </Help>
 
       <section className="card mb-4">
-        <h2 className="mb-2 font-semibold">Material de clase</h2>
+        <h2 className="mb-2 font-semibold">{t.courses.materials}</h2>
         <ul className="divide-y divide-line">
           {materials.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-2 py-2 text-sm">
               <a href={`/files/${d.file_path}`} target="_blank" className="link">{d.title}</a>
               <span className="flex items-center gap-2 text-xs text-muted">
-                {fmtDate(d.created_at)}
+                {t.date(d.created_at)}
                 {(admin || d.uploaded_by === u.id) && (
-                  <form action={deleteDocument}><input type="hidden" name="id" value={d.id} /><button className="text-alert">Borrar</button></form>
+                  <form action={deleteDocument}><input type="hidden" name="id" value={d.id} /><button className="text-alert">{t.common.delete}</button></form>
                 )}
               </span>
             </li>
           ))}
-          {!materials.length && <li className="py-2 text-sm text-muted">Sin material todavía.</li>}
+          {!materials.length && <li className="py-2 text-sm text-muted">{t.courses.noMaterials}</li>}
         </ul>
-        {canUpload && staff && <UploadForm courseId={id} kind="material" label="Subir material" />}
+        {canUpload && staff && <UploadForm courseId={id} kind="material" label={t.courses.uploadMaterial} placeholder={t.courses.titleOptional} />}
       </section>
 
       <section className="card mb-4">
-        <h2 className="mb-2 font-semibold">{staff ? "Tareas entregadas" : "Mis entregas"}</h2>
+        <h2 className="mb-2 font-semibold">{staff ? t.courses.submissions : t.courses.mySubmissions}</h2>
         <table className="table">
           <tbody>
             {submissions.map((d) => (
               <tr key={d.id}>
                 {staff && <td>{d.student}</td>}
                 <td><a href={`/files/${d.file_path}`} target="_blank" className="link">{d.title}</a></td>
-                <td className="text-xs text-muted">{fmtDate(d.created_at)}</td>
+                <td className="text-xs text-muted">{t.date(d.created_at)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!submissions.length && <p className="text-sm text-muted">No hay entregas.</p>}
-        {u.student_id && u.student_course_id === id && <UploadForm courseId={id} kind="submission" label="Entregar tarea" />}
+        {!submissions.length && <p className="text-sm text-muted">{t.courses.noSubmissions}</p>}
+        {u.student_id && u.student_course_id === id && <UploadForm courseId={id} kind="submission" label={t.courses.handIn} placeholder={t.courses.titleOptional} />}
       </section>
 
       {staff && (
         <section className="card mb-4">
-          <h2 className="mb-2 font-semibold">Alumnos ({students.length})</h2>
+          <h2 className="mb-2 font-semibold">{t.courses.studentsCount(students.length)}</h2>
           <table className="table">
-            <thead><tr><th>Alumno</th><th>Familia</th><th>Contacto</th></tr></thead>
+            <thead><tr><th>{t.common.student}</th><th>{t.common.family}</th><th>{t.courses.contact}</th></tr></thead>
             <tbody>
               {students.map((s) => (
                 <tr key={s.id}><td>{s.name}</td><td>{s.family}</td><td className="text-xs">{s.phone ?? "—"}</td></tr>
@@ -87,22 +86,22 @@ export default async function Course({ params }: PageProps<"/courses/[id]">) {
 
       {admin && (
         <form action={saveCourse} className="card grid gap-3 md:grid-cols-3">
-          <h2 className="font-semibold md:col-span-3">Editar curso</h2>
+          <h2 className="font-semibold md:col-span-3">{t.courses.edit}</h2>
           <input type="hidden" name="id" value={id} />
           <CourseFields teachers={teachers} c={c} />
-          <button className="btn md:col-span-3">Guardar cambios</button>
+          <button className="btn md:col-span-3">{t.common.saveChanges}</button>
         </form>
       )}
     </>
   );
 }
 
-function UploadForm({ courseId, kind, label }: { courseId: number; kind: string; label: string }) {
+function UploadForm({ courseId, kind, label, placeholder }: { courseId: number; kind: string; label: string; placeholder: string }) {
   return (
     <form action={uploadDocument} className="mt-3 flex flex-col gap-2 border-t border-line pt-3 md:flex-row">
       <input type="hidden" name="course_id" value={courseId} />
       <input type="hidden" name="kind" value={kind} />
-      <input className="input" name="title" placeholder="Título (opcional)" />
+      <input className="input" name="title" placeholder={placeholder} />
       <input className="input" name="file" type="file" required accept="image/*,application/pdf,audio/*,.doc,.docx,.ppt,.pptx" />
       <button className="btn shrink-0">{label}</button>
     </form>

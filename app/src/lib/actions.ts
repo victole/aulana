@@ -1,11 +1,12 @@
 "use server";
 // All mutations. Every action checks permissions and filters by institute_id (multi-tenant isolation).
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { sql } from "./db";
 import { can, canSeeCourse, checkPassword, currentInstitute, endSession, hashPassword, requireUser, startSession, tenantUrl } from "./auth";
 import { PERMISSIONS } from "./permissions";
+import { getT } from "./i18n";
 import { buildCharges, type BillableStudent, type Kind, type Promotion } from "./pricing";
 import { createPreference, deleteFile, mpEnabled, saveFile, sendWhatsApp } from "./integrations";
 
@@ -17,6 +18,19 @@ const refresh = () => revalidatePath("/", "layout");
 async function roleId(instituteId: number, key: string) {
   const [r] = await sql`select id from roles where institute_id = ${instituteId} and key = ${key}`;
   return r.id as number;
+}
+
+// ---------- Language ----------
+/** Saves the UI language in a cookie shared by aulana.cloud and every institute subdomain. */
+export async function setLocale(f: FormData) {
+  const lang = str(f, "lang") === "es" ? "es" : "en";
+  const host = ((await headers()).get("host") ?? "").split(":")[0];
+  const root = process.env.APP_DOMAIN ?? "aulana.cloud";
+  (await cookies()).set("lang", lang, {
+    path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax",
+    ...(host === root || host.endsWith(`.${root}`) ? { domain: root } : {}),
+  });
+  refresh();
 }
 
 // ---------- Session ----------
@@ -53,11 +67,11 @@ export async function saveInstitute(f: FormData) {
   const u = await requireUser("admin.settings");
   const dueDay = num(f, "monthly_due_day");
   const enrollmentDue = str(f, "enrollment_due");
-  if (!str(f, "name")) throw new Error("El nombre es obligatorio");
-  if (dueDay < 1 || dueDay > 28) throw new Error("El día de vencimiento debe estar entre 1 y 28");
-  if (!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(enrollmentDue)) throw new Error("Vencimiento de matrícula inválido (MM-DD)");
+  if (!str(f, "name")) throw new Error("Name is required");
+  if (dueDay < 1 || dueDay > 28) throw new Error("Due day must be between 1 and 28");
+  if (!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(enrollmentDue)) throw new Error("Invalid enrollment due date (MM-DD)");
   const logo = f.get("logo") as File | null;
-  if (logo?.size && !logo.type.startsWith("image/")) throw new Error("El logo debe ser una imagen");
+  if (logo?.size && !logo.type.startsWith("image/")) throw new Error("The logo must be an image");
   const [{ logo_url: oldLogo }] = await sql`select logo_url from institutes where id = ${u.institute_id}`;
   await sql`update institutes set ${sql({
     name: str(f, "name"),
@@ -120,7 +134,7 @@ export async function createFamily(f: FormData) {
 
 async function ownFamily(instituteId: number, familyId: number) {
   const [fam] = await sql`select id from families where id = ${familyId} and institute_id = ${instituteId}`;
-  if (!fam) throw new Error("Familia inexistente");
+  if (!fam) throw new Error("Family not found");
 }
 
 export async function addParent(f: FormData) {
@@ -153,7 +167,7 @@ export async function updateStudent(f: FormData) {
 export async function savePromotion(f: FormData) {
   const u = await requireUser("admin.promotions");
   const [scope, target] = (str(f, "target") || "family:").split(":"); // "" | family:ID | course:ID | student:ID
-  if (!["family", "course", "student"].includes(scope)) throw new Error("Alcance inválido");
+  if (!["family", "course", "student"].includes(scope)) throw new Error("Invalid scope");
   await sql`insert into promotions ${sql({
     institute_id: u.institute_id,
     name: str(f, "name"),
@@ -185,7 +199,7 @@ export async function generateCharges(f: FormData) {
   const u = await requireUser("admin.billing");
   const kind = str(f, "kind") as Kind;
   const period = str(f, "period"); // '2027' or '2027-03'
-  if (kind === "monthly" ? !/^\d{4}-\d{2}$/.test(period) : !/^\d{4}$/.test(period)) throw new Error("Período inválido");
+  if (kind === "monthly" ? !/^\d{4}-\d{2}$/.test(period) : !/^\d{4}$/.test(period)) throw new Error("Invalid period");
   const [inst] = await sql`select monthly_due_day, enrollment_due from institutes where id = ${u.institute_id}`;
   const due = str(f, "due_date") ||
     (kind === "monthly" ? `${period}-${String(inst.monthly_due_day).padStart(2, "0")}` : `${period}-${inst.enrollment_due}`);
@@ -220,7 +234,8 @@ export async function payCharge(f: FormData) {
   }
   const h = await headers();
   const baseUrl = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
-  const title = `${c.kind === "monthly" ? "Mensualidad" : "Matrícula"} ${c.period} - ${c.student}`;
+  const t = await getT();
+  const title = `${t.kind[c.kind]} ${c.period} - ${c.student}`;
   redirect(await createPreference({ id: c.id, title, amount: c.amount }, baseUrl));
 }
 
@@ -229,7 +244,7 @@ export async function sendNotification(f: FormData) {
   const u = await requireUser("admin.notifications");
   const audience = str(f, "audience"); // all | debtors | course:<id>
   const body = str(f, "body");
-  if (!body) throw new Error("Mensaje vacío");
+  if (!body) throw new Error("Empty message");
   const courseId = audience.startsWith("course:") ? Number(audience.slice(7)) : null;
   const families = await sql`
     select distinct fa.id, fa.phone from families fa
@@ -251,7 +266,7 @@ export async function sendNotification(f: FormData) {
 // ---------- Roles ----------
 export async function saveRole(f: FormData) {
   const u = await requireUser("admin.roles");
-  const perms = Object.keys(PERMISSIONS).filter((p) => f.get(p) === "on");
+  const perms = [...PERMISSIONS].filter((p) => f.get(p) === "on");
   const [role] = await sql`select key from roles where id = ${num(f, "id")} and institute_id = ${u.institute_id}`;
   if (role?.key === "admin" && !perms.includes("admin.roles")) perms.push("admin.roles"); // never lock admins out
   await sql`update roles set permissions = ${perms}, name = ${str(f, "name")}
@@ -268,7 +283,7 @@ export async function createRole(f: FormData) {
 
 export async function setUserRole(f: FormData) {
   const u = await requireUser("admin.roles");
-  if (num(f, "user_id") === u.id) throw new Error("No podés cambiar tu propio rol");
+  if (num(f, "user_id") === u.id) throw new Error("You can't change your own role");
   await sql`update users set role_id = ${num(f, "role_id")}
             where id = ${num(f, "user_id")} and institute_id = ${u.institute_id}
               and exists (select 1 from roles where id = ${num(f, "role_id")} and institute_id = ${u.institute_id})`;
@@ -279,12 +294,12 @@ export async function setUserRole(f: FormData) {
 export async function uploadDocument(f: FormData) {
   const courseId = num(f, "course_id");
   const u = await canSeeCourse(courseId);
-  if (!u) throw new Error("Sin acceso al curso");
+  if (!u) throw new Error("No access to this course");
   const kind = str(f, "kind");
-  if (kind === "material" && !can(u, ["classes.materials", "admin.courses"])) throw new Error("Sin permiso");
-  if (kind === "submission" && !u.student_id) throw new Error("Solo alumnos entregan tareas");
+  if (kind === "material" && !can(u, ["classes.materials", "admin.courses"])) throw new Error("Not allowed");
+  if (kind === "submission" && !u.student_id) throw new Error("Only students can hand in homework");
   const file = f.get("file") as File;
-  if (!file?.size) throw new Error("Elegí un archivo");
+  if (!file?.size) throw new Error("Choose a file");
   const file_path = await saveFile(`${u.institute_slug}/documents/course-${courseId}`, file);
   try {
     await sql`insert into documents ${sql({

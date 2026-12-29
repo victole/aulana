@@ -2,9 +2,10 @@ import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { createTeacher } from "@/lib/actions";
 import { Help, Title } from "@/components/ui";
+import { getT } from "@/lib/i18n";
 
 export default async function Teachers() {
-  const u = await requireUser("admin.people");
+  const [u, t] = await Promise.all([requireUser("admin.people"), getT()]);
   const teachers = await sql`
     select u.id, u.name, u.email, u.phone, coalesce(string_agg(c.name, ', ' order by c.name), '') as courses
     from users u join roles r on r.id = u.role_id left join courses c on c.teacher_id = u.id
@@ -12,27 +13,25 @@ export default async function Teachers() {
     group by u.id order by u.name`;
   return (
     <>
-      <Title>Profesores</Title>
-      <Help title="Acceso para profesores">
-        <p>Cada profesor entra con su email (también desde el celular durante la clase), ve sus cursos y alumnos, y sube material. Los cursos se asignan desde la pantalla Cursos.</p>
-      </Help>
+      <Title>{t.teachers.title}</Title>
+      <Help title={t.teachers.helpTitle}><p>{t.teachers.help}</p></Help>
       <div className="card mb-6 overflow-x-auto">
         <table className="table">
-          <thead><tr><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Cursos</th></tr></thead>
+          <thead><tr><th>{t.common.name}</th><th>{t.common.email}</th><th>{t.common.phone}</th><th>{t.teachers.courses}</th></tr></thead>
           <tbody>
-            {teachers.map((t) => (
-              <tr key={t.id}><td>{t.name}</td><td><code>{t.email}</code></td><td>{t.phone ?? "—"}</td><td className="text-xs">{t.courses || "—"}</td></tr>
+            {teachers.map((x) => (
+              <tr key={x.id}><td>{x.name}</td><td><code>{x.email}</code></td><td>{x.phone ?? "—"}</td><td className="text-xs">{x.courses || "—"}</td></tr>
             ))}
           </tbody>
         </table>
       </div>
       <form action={createTeacher} className="card grid gap-3 md:grid-cols-4">
-        <h2 className="font-semibold md:col-span-4">Nuevo profesor</h2>
-        <input className="input" name="name" required placeholder="Nombre" />
-        <input className="input" name="email" type="email" required placeholder="Email" />
-        <input className="input" name="phone" placeholder="Teléfono" />
-        <input className="input" name="password" placeholder="Clave inicial (demo1234)" />
-        <button className="btn md:col-span-4">Crear profesor</button>
+        <h2 className="font-semibold md:col-span-4">{t.teachers.newTeacher}</h2>
+        <input className="input" name="name" required placeholder={t.common.name} />
+        <input className="input" name="email" type="email" required placeholder={t.common.email} />
+        <input className="input" name="phone" placeholder={t.common.phone} />
+        <input className="input" name="password" placeholder={t.teachers.passwordPlaceholder} />
+        <button className="btn md:col-span-4">{t.teachers.create}</button>
       </form>
     </>
   );

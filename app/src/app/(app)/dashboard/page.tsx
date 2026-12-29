@@ -3,21 +3,22 @@ import { can, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { dismissOnboarding } from "@/lib/actions";
 import { mpEnabled } from "@/lib/integrations";
-import { Stat, Title, money, today } from "@/components/ui";
+import { Stat, Title, today } from "@/components/ui";
+import { getT } from "@/lib/i18n";
 
 export default async function Home() {
-  const u = await requireUser();
+  const [u, t] = await Promise.all([requireUser(), getT()]);
   const admin = can(u, "admin.courses");
   return (
     <>
-      <Title sub={u.institute_name}>Hola, {u.name}</Title>
+      <Title sub={u.institute_name}>{t.dashboard.hello(u.name)}</Title>
       {admin && <AdminHome instituteId={u.institute_id} name={u.name} showGuide={!u.onboarding_done} />}
       {can(u, "classes.own") && !admin && <TeacherHome userId={u.id} />}
       {can(u, "family.account") && u.family_id && <ParentHome familyId={u.family_id} />}
       {u.student_course_id && (
         <Link href={`/courses/${u.student_course_id}`} className="card block hover:border-accent">
-          <div className="font-semibold">Ir a mi curso</div>
-          <div className="text-sm text-muted">Material de clase y entrega de tareas</div>
+          <div className="font-semibold">{t.dashboard.goToCourse}</div>
+          <div className="text-sm text-muted">{t.dashboard.goToCourseText}</div>
         </Link>
       )}
     </>
@@ -25,6 +26,7 @@ export default async function Home() {
 }
 
 async function AdminHome({ instituteId, name, showGuide }: { instituteId: number; name: string; showGuide: boolean }) {
+  const t = await getT();
   const [s] = await sql`
     select
       (select count(*)::int from courses where institute_id = ${instituteId}) as courses,
@@ -38,13 +40,14 @@ async function AdminHome({ instituteId, name, showGuide }: { instituteId: number
       (select count(distinct family_id)::int from charges where institute_id = ${instituteId} and status = 'pending' and due_date < ${today()}) as debtors,
       (select coalesce(sum(amount), 0)::int from charges where institute_id = ${instituteId} and status = 'paid' and paid_at >= date_trunc('month', now())) as collected`;
 
+  const step = (key: string, done: boolean) => ({ done, href: `/${key}`, title: t.dashboard.steps[key][0], text: t.dashboard.steps[key][1] });
   const steps = [
-    { done: s.courses > 0, href: "/courses", title: "Cargá los cursos", text: "Nombre, horario, profesor, valor de la mensualidad y de la matrícula anual." },
-    { done: s.teachers > 0, href: "/teachers", title: "Sumá a los profesores", text: "Cada profesor entra desde el celular, ve sus clases y alumnos y sube material." },
-    { done: s.families > 0 && s.students > 0, href: "/families", title: "Creá las familias y sus alumnos", text: "Una familia puede tener varios hijos: así se aplican descuentos por hermanos. El teléfono de la familia recibe los WhatsApp." },
-    { done: s.promotions > 0, href: "/promotions", title: "Configurá promociones", text: "Ej.: “si la familia tiene 2 o más alumnos, 20% al segundo hijo”. Se aplican solas al generar cuotas." },
-    { done: s.charges > 0, href: "/billing", title: "Generá matrícula y mensualidades", text: "Un clic por mes. Los padres ven su cuenta corriente y pagan con MercadoPago." },
-    { done: s.notifications > 0, href: "/notifications", title: "Avisá por WhatsApp", text: "A todas las familias, a un curso o solo a las que tienen cuotas vencidas." },
+    step("courses", s.courses > 0),
+    step("teachers", s.teachers > 0),
+    step("families", s.families > 0 && s.students > 0),
+    step("promotions", s.promotions > 0),
+    step("billing", s.charges > 0),
+    step("notifications", s.notifications > 0),
   ];
   const doneCount = steps.filter((x) => x.done).length;
 
@@ -54,13 +57,10 @@ async function AdminHome({ instituteId, name, showGuide }: { instituteId: number
         <section className="card mb-6 border-accent">
           <div className="mb-3 flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-xl">Bienvenida a Aulana, {name}</h2>
-              <p className="text-sm text-muted">
-                Todo el instituto en un lugar: alumnos, cursos, cobro de cuotas con descuentos automáticos, pagos online y avisos por WhatsApp.
-                Seguí estos pasos (los datos de ejemplo ya están cargados para que pruebes).
-              </p>
+              <h2 className="text-xl">{t.dashboard.welcome(name)}</h2>
+              <p className="text-sm text-muted">{t.dashboard.welcomeText}</p>
             </div>
-            <form action={dismissOnboarding}><button className="btn-ghost shrink-0">Ocultar guía</button></form>
+            <form action={dismissOnboarding}><button className="btn-ghost shrink-0">{t.dashboard.hideGuide}</button></form>
           </div>
           <div className="mb-3 h-2 rounded-full bg-line"><div className="h-2 rounded-full bg-accent" style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
           <ol className="grid gap-2 md:grid-cols-2">
@@ -79,33 +79,34 @@ async function AdminHome({ instituteId, name, showGuide }: { instituteId: number
             ))}
           </ol>
           <p className="mt-3 text-xs text-muted">
-            Probá también entrar como profesor, padre o alumno (ver usuarios en la pantalla de ingreso) para ver qué ve cada uno.
-            {!mpEnabled() && " Pagos en modo demo: MercadoPago se activa cargando las credenciales del instituto."}
+            {t.dashboard.tryRoles}
+            {!mpEnabled() && t.dashboard.mpDemo}
           </p>
         </section>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Alumnos activos" value={s.students} />
-        <Stat label="Familias" value={s.families} />
-        <Stat label="Cobrado este mes" value={money(s.collected)} tone="green" />
-        <Stat label={`Deuda vencida (${s.debtors} familias)`} value={money(s.overdue)} tone="red" />
+        <Stat label={t.dashboard.activeStudents} value={s.students} />
+        <Stat label={t.dashboard.families} value={s.families} />
+        <Stat label={t.dashboard.collectedThisMonth} value={t.money(s.collected)} tone="green" />
+        <Stat label={t.dashboard.overdueDebt(s.debtors)} value={t.money(s.overdue)} tone="red" />
       </div>
     </>
   );
 }
 
 async function TeacherHome({ userId }: { userId: number }) {
+  const t = await getT();
   const courses = await sql`
     select c.id, c.name, c.schedule, (select count(*)::int from students s where s.course_id = c.id and s.active) as n
     from courses c where c.teacher_id = ${userId} order by c.name`;
   return (
     <section>
-      <h2 className="mb-2 font-semibold">Mis clases</h2>
+      <h2 className="mb-2 font-semibold">{t.dashboard.myClasses}</h2>
       <div className="grid gap-3 md:grid-cols-2">
         {courses.map((c) => (
           <Link key={c.id} href={`/courses/${c.id}`} className="card block hover:border-accent">
             <div className="font-semibold">{c.name}</div>
-            <div className="text-sm text-muted">{c.schedule} · {c.n} alumnos</div>
+            <div className="text-sm text-muted">{c.schedule} · {t.dashboard.studentsCount(c.n)}</div>
           </Link>
         ))}
       </div>
@@ -114,14 +115,15 @@ async function TeacherHome({ userId }: { userId: number }) {
 }
 
 async function ParentHome({ familyId }: { familyId: number }) {
+  const t = await getT();
   const [d] = await sql`
     select coalesce(sum(amount), 0)::int as debt, count(*)::int as n
     from charges where family_id = ${familyId} and status = 'pending'`;
   return (
     <Link href="/account" className="card mb-4 block hover:border-accent">
-      <div className="text-sm text-muted">Saldo pendiente de la familia</div>
-      <div className={`text-3xl font-bold ${d.debt ? "text-alert" : "text-accent"}`}>{money(d.debt)}</div>
-      <div className="text-sm">{d.n ? `${d.n} cuota(s) por pagar → Ver y pagar` : "Todo al día."}</div>
+      <div className="text-sm text-muted">{t.dashboard.familyBalance}</div>
+      <div className={`text-3xl font-bold ${d.debt ? "text-alert" : "text-accent"}`}>{t.money(d.debt)}</div>
+      <div className="text-sm">{d.n ? t.dashboard.toPay(d.n) : t.dashboard.allClear}</div>
     </Link>
   );
 }

@@ -2,10 +2,11 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { generateCharges, markPaid } from "@/lib/actions";
-import { ChargeStatus, Help, Stat, Title, kindLabel, money, paymentLabel, today } from "@/components/ui";
+import { ChargeStatus, Help, Stat, Title, today } from "@/components/ui";
+import { getT } from "@/lib/i18n";
 
 export default async function Charges({ searchParams }: PageProps<"/billing">) {
-  const u = await requireUser("admin.billing");
+  const [u, t] = await Promise.all([requireUser("admin.billing"), getT()]);
   const sp = await searchParams;
   const periods = (await sql`select distinct period from charges where institute_id = ${u.institute_id} order by period desc`).map((r) => r.period as string);
   const period = String(sp.period ?? periods[0] ?? "");
@@ -24,25 +25,24 @@ export default async function Charges({ searchParams }: PageProps<"/billing">) {
 
   return (
     <>
-      <Title>Cuotas y cobros</Title>
-      <Help title="Cómo se cobra">
-        <p><b>1.</b> Generá la matrícula del año y cada mes las mensualidades. El sistema toma el valor del curso de cada alumno y <b>aplica las promociones</b> automáticamente. Generar dos veces el mismo período no duplica nada.</p>
-        <p><b>2.</b> Los padres ven sus cuotas en su portal y pagan con MercadoPago; el pago se acredita solo. Si pagan en efectivo, marcalo con “Cobrado”.</p>
+      <Title>{t.billing.title}</Title>
+      <Help title={t.billing.helpTitle}>
+        {t.billing.help.map((p, i) => <p key={i}>{p}</p>)}
       </Help>
-      {sp.generated && <p className="card mb-4 border-accent text-sm">Período {String(sp.period)}: {String(sp.generated)} cuotas calculadas (las existentes no se tocan).</p>}
+      {sp.generated && <p className="card mb-4 border-accent text-sm">{t.billing.generated(String(sp.period), String(sp.generated))}</p>}
 
       <div className="mb-6 grid gap-3 md:grid-cols-2">
         <form action={generateCharges} className="card flex flex-wrap items-end gap-2">
           <input type="hidden" name="kind" value="monthly" />
-          <div className="grow"><label className="label">Mensualidad del mes</label><input className="input" type="month" name="period" required defaultValue={nextMonth} /></div>
-          <div><label className="label">Vence</label><input className="input" type="date" name="due_date" /></div>
-          <button className="btn">Generar</button>
+          <div className="grow"><label className="label">{t.billing.monthlyOf}</label><input className="input" type="month" name="period" required defaultValue={nextMonth} /></div>
+          <div><label className="label">{t.common.due}</label><input className="input" type="date" name="due_date" /></div>
+          <button className="btn">{t.billing.generate}</button>
         </form>
         <form action={generateCharges} className="card flex flex-wrap items-end gap-2">
           <input type="hidden" name="kind" value="enrollment" />
-          <div className="grow"><label className="label">Matrícula anual</label><input className="input" type="number" name="period" required defaultValue={now.getFullYear() + 1} min="2020" max="2100" /></div>
-          <div><label className="label">Vence</label><input className="input" type="date" name="due_date" /></div>
-          <button className="btn">Generar</button>
+          <div className="grow"><label className="label">{t.billing.yearlyEnrollment}</label><input className="input" type="number" name="period" required defaultValue={now.getFullYear() + 1} min="2020" max="2100" /></div>
+          <div><label className="label">{t.common.due}</label><input className="input" type="date" name="due_date" /></div>
+          <button className="btn">{t.billing.generate}</button>
         </form>
       </div>
 
@@ -52,33 +52,33 @@ export default async function Charges({ searchParams }: PageProps<"/billing">) {
         ))}
       </div>
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Facturado" value={money(total)} />
-        <Stat label="Cobrado" value={money(paid)} tone="green" />
-        <Stat label="Pendiente" value={money(total - paid)} tone="red" />
-        <Stat label="Descuentos otorgados" value={money(discounts)} />
+        <Stat label={t.billing.billed} value={t.money(total)} />
+        <Stat label={t.billing.collected} value={t.money(paid)} tone="green" />
+        <Stat label={t.billing.pending} value={t.money(total - paid)} tone="red" />
+        <Stat label={t.billing.discounts} value={t.money(discounts)} />
       </div>
       <div className="mb-2 flex gap-2 text-sm">
-        {[["", "Todas"], ["pending", "Pendientes"], ["overdue", "Vencidas"], ["paid", "Pagadas"]].map(([v, l]) => (
+        {t.billing.filters.map(([v, l]) => (
           <Link key={v} href={`/billing?period=${period}&status=${v}`} className={`underline ${status === v ? "font-bold" : "text-muted"}`}>{l}</Link>
         ))}
       </div>
       <div className="card overflow-x-auto">
         <table className="table">
-          <thead><tr><th>Familia</th><th>Alumno</th><th>Concepto</th><th>Importe</th><th>Estado</th><th></th></tr></thead>
+          <thead><tr><th>{t.common.family}</th><th>{t.common.student}</th><th>{t.common.concept}</th><th>{t.common.amount}</th><th>{t.common.status}</th><th></th></tr></thead>
           <tbody>
             {rows.map((c) => (
               <tr key={c.id}>
                 <td><Link className="underline" href={`/families/${c.fid}`}>{c.family}</Link></td>
                 <td>{c.student}</td>
-                <td>{kindLabel(c.kind)}</td>
-                <td>{money(c.amount)}{c.discount > 0 && <div className="text-xs text-accent">-{money(c.discount)} {c.promo}</div>}</td>
-                <td><ChargeStatus status={c.status} due={c.due_date} />{c.payment_method && <div className="text-xs text-muted">{paymentLabel(c.payment_method)}</div>}</td>
-                <td>{c.status === "pending" && <form action={markPaid}><input type="hidden" name="id" value={c.id} /><button className="btn-ghost">Cobrado</button></form>}</td>
+                <td>{t.kind[c.kind]}</td>
+                <td>{t.money(c.amount)}{c.discount > 0 && <div className="text-xs text-accent">-{t.money(c.discount)} {c.promo}</div>}</td>
+                <td><ChargeStatus status={c.status} due={c.due_date} />{c.payment_method && <div className="text-xs text-muted">{t.payment[c.payment_method] ?? c.payment_method}</div>}</td>
+                <td>{c.status === "pending" && <form action={markPaid}><input type="hidden" name="id" value={c.id} /><button className="btn-ghost">{t.billing.markPaid}</button></form>}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!rows.length && <p className="text-sm text-muted">No hay cuotas para mostrar.</p>}
+        {!rows.length && <p className="text-sm text-muted">{t.billing.empty}</p>}
       </div>
     </>
   );

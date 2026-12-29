@@ -1,26 +1,27 @@
 import Link from "next/link";
 import { can, requireUser } from "@/lib/auth";
 import { logout } from "@/lib/actions";
-import { Logo } from "@/components/ui";
+import { LangSwitch, Logo } from "@/components/ui";
+import { getT, type Messages } from "@/lib/i18n";
 import type { Perm } from "@/lib/permissions";
 
-const NAV: [string, string, Perm[]][] = [
-  ["/dashboard", "Inicio", []],
-  ["/courses", "Cursos", ["admin.courses", "classes.own"]],
-  ["/families", "Familias y alumnos", ["admin.people"]],
-  ["/teachers", "Profesores", ["admin.people"]],
-  ["/billing", "Cuotas y cobros", ["admin.billing"]],
-  ["/promotions", "Promociones", ["admin.promotions"]],
-  ["/notifications", "WhatsApp", ["admin.notifications"]],
-  ["/roles", "Roles y permisos", ["admin.roles"]],
-  ["/settings", "Configuración", ["admin.settings"]],
-  ["/account", "Cuenta corriente", ["family.account"]],
+const NAV: [string, keyof Messages["nav"], Perm[]][] = [
+  ["/dashboard", "dashboard", []],
+  ["/courses", "courses", ["admin.courses", "classes.own"]],
+  ["/families", "families", ["admin.people"]],
+  ["/teachers", "teachers", ["admin.people"]],
+  ["/billing", "billing", ["admin.billing"]],
+  ["/promotions", "promotions", ["admin.promotions"]],
+  ["/notifications", "notifications", ["admin.notifications"]],
+  ["/roles", "roles", ["admin.roles"]],
+  ["/settings", "settings", ["admin.settings"]],
+  ["/account", "account", ["family.account"]],
 ];
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const u = await requireUser();
-  const links = NAV.filter(([, , perms]) => !perms.length || can(u, perms));
-  if (u.student_course_id && can(u, "student.class")) links.push([`/courses/${u.student_course_id}`, "Mi curso", []]);
+  const [u, t] = await Promise.all([requireUser(), getT()]);
+  const links = NAV.filter(([, , perms]) => !perms.length || can(u, perms)).map(([href, key]) => [href, t.nav[key]]);
+  if (u.student_course_id && can(u, "student.class")) links.push([`/courses/${u.student_course_id}`, t.nav.myCourse]);
 
   return (
     <div className="md:flex">
@@ -33,9 +34,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <div className="text-xs text-muted">{u.name} · {u.role_name}</div>
             </div>
           </div>
-          <form action={logout} className="md:mt-2">
-            <button className="text-xs underline text-muted">Salir</button>
-          </form>
+          <div className="flex items-center gap-3 md:mt-2">
+            <form action={logout}><button className="text-xs underline text-muted">{t.nav.logout}</button></form>
+            <LangSwitch />
+          </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:px-2">
           {links.map(([href, label]) => (
@@ -44,7 +46,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             </Link>
           ))}
         </nav>
-        <p className="hidden px-5 py-4 text-xs opacity-40 md:block">con <b>Aulana</b></p>
+        <p className="hidden px-5 py-4 text-xs opacity-40 md:block">{t.common.poweredBy}</p>
       </aside>
       <main className="mx-auto w-full max-w-5xl p-4 md:p-8">{children}</main>
     </div>

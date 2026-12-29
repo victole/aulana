@@ -3,15 +3,16 @@ import { sql } from "@/lib/db";
 import { sendNotification } from "@/lib/actions";
 import { waLink } from "@/lib/integrations";
 import { Help, Title } from "@/components/ui";
+import { getT } from "@/lib/i18n";
 
-const STATUS: Record<string, [string, string]> = {
-  sent: ["enviado", "bg-accent/15 text-accent"],
-  simulated: ["simulado", "border border-line text-muted"],
-  error: ["error", "bg-alert/15 text-alert"],
+const STATUS_STYLE: Record<string, string> = {
+  sent: "bg-accent/15 text-accent",
+  simulated: "border border-line text-muted",
+  error: "bg-alert/15 text-alert",
 };
 
 export default async function Notifications({ searchParams }: PageProps<"/notifications">) {
-  const u = await requireUser("admin.notifications");
+  const [u, t] = await Promise.all([requireUser("admin.notifications"), getT()]);
   const sent = (await searchParams).sent;
   const courses = await sql`select id, name from courses where institute_id = ${u.institute_id} order by name`;
   const log = await sql`
@@ -21,48 +22,48 @@ export default async function Notifications({ searchParams }: PageProps<"/notifi
 
   return (
     <>
-      <Title>Notificaciones por WhatsApp</Title>
-      <Help title="Avisos a las familias">
-        <p>El mensaje llega al WhatsApp de contacto de cada familia. Podés mandarlo a todas, a las de un curso, o <b>solo a las que tienen cuotas vencidas</b> (recordatorio de pago).</p>
-        {!live && <p><b>Modo demo:</b> los envíos quedan registrados como “simulado”. Usá el botón <b>Abrir WhatsApp</b> para mandarlo a mano desde el celular del instituto. Al conectar la cuenta oficial de WhatsApp Business se envían solos.</p>}
+      <Title>{t.notifications.title}</Title>
+      <Help title={t.notifications.helpTitle}>
+        <p>{t.notifications.help}</p>
+        {!live && <p>{t.notifications.demo}</p>}
       </Help>
-      {sent && <p className="card mb-4 border-accent text-sm">Mensaje procesado para {String(sent)} familias.</p>}
+      {sent && <p className="card mb-4 border-accent text-sm">{t.notifications.sent(String(sent))}</p>}
 
       <form action={sendNotification} className="card mb-6 space-y-3">
         <div>
-          <label className="label">Destinatarios</label>
+          <label className="label">{t.notifications.audience}</label>
           <select className="input" name="audience" defaultValue="all">
-            <option value="all">Todas las familias</option>
-            <option value="debtors">Familias con cuotas vencidas</option>
-            {courses.map((c) => <option key={c.id} value={`course:${c.id}`}>Familias de {c.name}</option>)}
+            <option value="all">{t.notifications.all}</option>
+            <option value="debtors">{t.notifications.debtors}</option>
+            {courses.map((c) => <option key={c.id} value={`course:${c.id}`}>{t.notifications.courseFamilies(c.name)}</option>)}
           </select>
         </div>
         <div>
-          <label className="label">Mensaje</label>
-          <textarea className="input" name="body" rows={4} required defaultValue="Hola! Les recordamos que la cuota del mes vence el día 10. Pueden pagarla desde el portal del instituto. ¡Gracias!" />
+          <label className="label">{t.common.message}</label>
+          <textarea className="input" name="body" rows={4} required defaultValue={t.notifications.defaultBody} />
         </div>
-        <button className="btn">Enviar</button>
+        <button className="btn">{t.notifications.send}</button>
       </form>
 
       <div className="card overflow-x-auto">
-        <h2 className="mb-2 font-semibold">Historial</h2>
+        <h2 className="mb-2 font-semibold">{t.notifications.history}</h2>
         <table className="table">
-          <thead><tr><th>Fecha</th><th>Familia</th><th>Mensaje</th><th>Estado</th></tr></thead>
+          <thead><tr><th>{t.common.date}</th><th>{t.common.family}</th><th>{t.common.message}</th><th>{t.common.status}</th></tr></thead>
           <tbody>
             {log.map((n) => (
               <tr key={n.id}>
-                <td className="text-xs whitespace-nowrap">{new Date(n.created_at).toLocaleString("es-AR")}</td>
+                <td className="text-xs whitespace-nowrap">{t.dateTime(n.created_at)}</td>
                 <td>{n.family ?? "—"}</td>
                 <td className="max-w-xs text-xs">{n.body}</td>
                 <td>
-                  <span className={`badge ${STATUS[n.status]?.[1] ?? ""}`}>{STATUS[n.status]?.[0] ?? n.status}</span>
-                  {n.status !== "sent" && n.phone && <a className="ml-2 text-xs link" target="_blank" href={waLink(n.phone, n.body)}>Abrir WhatsApp</a>}
+                  <span className={`badge ${STATUS_STYLE[n.status] ?? ""}`}>{t.notifications.status[n.status] ?? n.status}</span>
+                  {n.status !== "sent" && n.phone && <a className="ml-2 text-xs link" target="_blank" href={waLink(n.phone, n.body)}>{t.notifications.open}</a>}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!log.length && <p className="text-sm text-muted">Todavía no se envió nada.</p>}
+        {!log.length && <p className="text-sm text-muted">{t.notifications.empty}</p>}
       </div>
     </>
   );

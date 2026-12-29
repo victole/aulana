@@ -3,10 +3,11 @@ import { can, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addParent, addStudent, markPaid, updateStudent } from "@/lib/actions";
 import { waLink } from "@/lib/integrations";
-import { ChargeStatus, Help, Title, fmtDate, kindLabel, money } from "@/components/ui";
+import { ChargeStatus, Help, Title } from "@/components/ui";
+import { getT } from "@/lib/i18n";
 
 export default async function Family({ params }: PageProps<"/families/[id]">) {
-  const u = await requireUser("admin.people");
+  const [u, t] = await Promise.all([requireUser("admin.people"), getT()]);
   const id = Number((await params).id);
   const [f] = await sql`select * from families where id = ${id} and institute_id = ${u.institute_id}`;
   if (!f) notFound();
@@ -20,32 +21,31 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
 
   return (
     <>
-      <Title sub={<>{f.phone ? <a className="underline" href={waLink(f.phone, `Hola ${f.name}, `)} target="_blank">WhatsApp {f.phone}</a> : "Sin teléfono"} · {f.email ?? "sin email"}</>}>
+      <Title sub={<>{f.phone ? <a className="underline" href={waLink(f.phone, t.families.waGreeting(f.name))} target="_blank">WhatsApp {f.phone}</a> : t.families.noPhone} · {f.email ?? t.families.noEmail}</>}>
         {f.name}
       </Title>
-      <Help title="Ficha de la familia">
-        <p>El <b>orden de los alumnos</b> (por fecha de inscripción) define quién es el 1º, 2º, 3º hijo para las promociones.</p>
-        <p>Si le cargás email a un alumno o padre, puede entrar al portal (clave inicial: la que indiques, o <code>demo1234</code>).</p>
+      <Help title={t.families.sheetTitle}>
+        {t.families.sheetHelp.map((p, i) => <p key={i}>{p}</p>)}
       </Help>
 
       <section className="card mb-4 overflow-x-auto">
-        <h2 className="mb-2 font-semibold">Alumnos</h2>
+        <h2 className="mb-2 font-semibold">{t.common.students}</h2>
         <table className="table">
-          <thead><tr><th>#</th><th>Alumno</th><th>Curso / estado</th></tr></thead>
+          <thead><tr><th>#</th><th>{t.common.student}</th><th>{t.families.courseStatus}</th></tr></thead>
           <tbody>
             {students.map((s, i) => (
               <tr key={s.id}>
                 <td>{i + 1}º</td>
-                <td>{s.name}<div className="text-xs text-muted">{s.email ?? "sin acceso al portal"} · desde {fmtDate(s.enrolled_at)}</div></td>
+                <td>{s.name}<div className="text-xs text-muted">{s.email ?? t.families.noPortal} · {t.families.since(t.date(s.enrolled_at))}</div></td>
                 <td>
                   <form action={updateStudent} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="id" value={s.id} />
                     <select className="input w-auto" name="course_id" defaultValue={s.course_id ?? ""}>
-                      <option value="">— Sin curso —</option>
+                      <option value="">{t.families.noCourse}</option>
                       {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
-                    <label className="text-xs"><input type="checkbox" name="active" defaultChecked={s.active} /> Activo</label>
-                    <button className="btn-ghost">Guardar</button>
+                    <label className="text-xs"><input type="checkbox" name="active" defaultChecked={s.active} /> {t.common.active}</label>
+                    <button className="btn-ghost">{t.common.save}</button>
                   </form>
                 </td>
               </tr>
@@ -54,48 +54,48 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
         </table>
         <form action={addStudent} className="mt-3 grid gap-2 border-t border-line pt-3 md:grid-cols-3">
           <input type="hidden" name="family_id" value={id} />
-          <input className="input" name="name" required placeholder="Nombre y apellido del alumno" />
+          <input className="input" name="name" required placeholder={t.families.studentNamePlaceholder} />
           <select className="input" name="course_id" required defaultValue="">
-            <option value="" disabled>Curso…</option>
+            <option value="" disabled>{t.families.coursePick}</option>
             {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <input className="input" name="birthdate" type="date" title="Fecha de nacimiento" />
-          <input className="input" name="email" type="email" placeholder="Email para el portal (opcional)" />
-          <input className="input" name="password" placeholder="Clave inicial (opcional)" />
-          <button className="btn">Agregar alumno</button>
+          <input className="input" name="birthdate" type="date" title={t.families.birthdate} />
+          <input className="input" name="email" type="email" placeholder={t.families.portalEmail} />
+          <input className="input" name="password" placeholder={t.common.initialPasswordOptional} />
+          <button className="btn">{t.families.addStudent}</button>
         </form>
       </section>
 
       <section className="card mb-4">
-        <h2 className="mb-2 font-semibold">Padres / tutores con acceso</h2>
+        <h2 className="mb-2 font-semibold">{t.families.parents}</h2>
         <ul className="text-sm">
           {parents.map((p) => <li key={p.id}>{p.name} · <code>{p.email}</code> · {p.phone ?? ""}</li>)}
-          {!parents.length && <li className="text-muted">Nadie tiene acceso todavía.</li>}
+          {!parents.length && <li className="text-muted">{t.families.noParents}</li>}
         </ul>
         <form action={addParent} className="mt-3 grid gap-2 border-t border-line pt-3 md:grid-cols-4">
           <input type="hidden" name="family_id" value={id} />
-          <input className="input" name="name" required placeholder="Nombre" />
-          <input className="input" name="email" type="email" required placeholder="Email" />
-          <input className="input" name="password" placeholder="Clave inicial" />
-          <button className="btn">Dar acceso</button>
+          <input className="input" name="name" required placeholder={t.common.name} />
+          <input className="input" name="email" type="email" required placeholder={t.common.email} />
+          <input className="input" name="password" placeholder={t.common.initialPassword} />
+          <button className="btn">{t.families.grantAccess}</button>
         </form>
       </section>
 
       <section className="card overflow-x-auto">
-        <h2 className="mb-2 font-semibold">Cuenta corriente · saldo {money(debt)}</h2>
+        <h2 className="mb-2 font-semibold">{t.families.ledger(t.money(debt))}</h2>
         <table className="table">
-          <thead><tr><th>Período</th><th>Concepto</th><th>Alumno</th><th>Importe</th><th>Estado</th><th></th></tr></thead>
+          <thead><tr><th>{t.common.period}</th><th>{t.common.concept}</th><th>{t.common.student}</th><th>{t.common.amount}</th><th>{t.common.status}</th><th></th></tr></thead>
           <tbody>
             {charges.map((c) => (
               <tr key={c.id}>
                 <td>{c.period}</td>
-                <td>{kindLabel(c.kind)}</td>
+                <td>{t.kind[c.kind]}</td>
                 <td>{c.student}</td>
-                <td>{money(c.amount)}{c.discount > 0 && <div className="text-xs text-accent">-{money(c.discount)} {c.promo}</div>}</td>
+                <td>{t.money(c.amount)}{c.discount > 0 && <div className="text-xs text-accent">-{t.money(c.discount)} {c.promo}</div>}</td>
                 <td><ChargeStatus status={c.status} due={c.due_date} /></td>
                 <td>
                   {c.status === "pending" && can(u, "admin.billing") && (
-                    <form action={markPaid}><input type="hidden" name="id" value={c.id} /><button className="btn-ghost">Cobrado en efectivo</button></form>
+                    <form action={markPaid}><input type="hidden" name="id" value={c.id} /><button className="btn-ghost">{t.families.paidCash}</button></form>
                   )}
                 </td>
               </tr>

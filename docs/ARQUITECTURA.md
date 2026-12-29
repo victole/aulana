@@ -40,8 +40,13 @@ No hay app nativa: el navegador del celular alcanza y se puede "Agregar a pantal
 
 ### Convenciones
 Código, rutas (`/courses`, `/families`, `/billing`, `/promotions`, `/notifications`, `/roles`, `/settings`, `/account`),
-parámetros, claves de permisos y valores guardados en la base están en **inglés**. Los textos de pantalla están en
-castellano (los usuarios son del instituto); traducir la interfaz a otro idioma es un paso aparte.
+parámetros, claves de permisos y valores guardados en la base están en **inglés**.
+
+### Idioma de la interfaz
+Inglés por defecto, con selector EN/ES en la landing, el login y el menú. Todos los textos viven en
+`app/src/lib/i18n.tsx` (un diccionario por idioma con la misma forma: si falta una traducción, no compila).
+La elección se guarda en la cookie `lang`, compartida entre `aulana.cloud` y los subdominios; montos y fechas
+se formatean según el idioma. Los datos que carga cada instituto (nombres de roles, familias, promociones) no se traducen.
 
 ### Búsqueda
 Familias y alumnos se buscan sin distinguir acentos ni mayúsculas y tolerando errores de tipeo
