@@ -110,10 +110,15 @@ export const tenantSlug = cache(async (): Promise<string | null> => {
   return process.env.DEFAULT_TENANT || null; // e.g. aulana.vercel.app or preview URLs
 });
 
-/** URL of an institute's subdomain, built from the current (root) host. */
+/** URL of an institute's subdomain. Uses the current host only when it is a root domain (aulana.cloud,
+ *  localhost:3000); from anywhere else (aulana.vercel.app, previews) it points at APP_DOMAIN. */
 export async function tenantUrl(slug: string, path = "") {
   const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "http"}://${slug}.${h.get("host")}${path}`;
+  const host = h.get("host") ?? "";
+  const isRoot = ROOT_DOMAINS.includes(host.split(":")[0].toLowerCase());
+  return isRoot
+    ? `${h.get("x-forwarded-proto") ?? "http"}://${slug}.${host}${path}`
+    : `https://${slug}.${ROOT_DOMAINS[0]}${path}`;
 }
 
 export type Institute = {
