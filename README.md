@@ -2,7 +2,7 @@
 
 *Tu instituto, en orden.* Primer cliente: **English Place**.
 
-**Demo online:** https://aulana.vercel.app (usuarios demo abajo)
+**Sitio y demo online:** https://aulana.vercel.app — landing pública de venta en `/`, ingreso en `/login`, panel en `/dashboard`. Métricas de visitas: Vercel Web Analytics (dashboard del proyecto → Analytics).
 
 Sistema web (celular y PC) para administrar alumnos, cursos, familias, matrícula y mensualidades con promociones
 automáticas, pagos con MercadoPago, material de clase/tareas y avisos por WhatsApp. Pensado para venderse como SaaS multi-instituto.
@@ -51,6 +51,7 @@ vercel deploy --prod
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Meta for Developers → app WhatsApp Business | Envío simulado + link `wa.me` |
 | `WHATSAPP_TEMPLATE` | Plantilla aprobada por Meta con un parámetro `{{1}}` | Texto libre (solo funciona si la familia escribió en las últimas 24 h) |
 | `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob | Archivos en `public/uploads` (solo local) |
+| `SALES_EMAIL` | Tu email de ventas | El botón "Quiero Aulana" de la landing lleva a la demo |
 
 Webhook de MercadoPago: se configura solo en cada pago (`https://TU-DOMINIO/api/mp/webhook`), requiere HTTPS (o sea, en Vercel).
 

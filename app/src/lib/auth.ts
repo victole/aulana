@@ -73,11 +73,11 @@ export const getUser = cache(async (): Promise<User | null> => {
 
 export const can = (u: User, perm: Perm | Perm[]) => [perm].flat().some((p) => u.permissions.includes(p));
 
-/** Every page and action goes through here: no session → login; no permission → home. */
+/** Every page and action goes through here: no session → login; no permission → dashboard. */
 export async function requireUser(perm?: Perm | Perm[]) {
   const u = await getUser();
   if (!u) redirect("/login");
-  if (perm && !can(u, perm)) redirect("/");
+  if (perm && !can(u, perm)) redirect("/dashboard");
   return u;
 }
 

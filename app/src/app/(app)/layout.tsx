@@ -5,7 +5,7 @@ import { Logo } from "@/components/ui";
 import type { Perm } from "@/lib/permissions";
 
 const NAV: [string, string, Perm[]][] = [
-  ["/", "Inicio", []],
+  ["/dashboard", "Inicio", []],
   ["/courses", "Cursos", ["admin.courses", "classes.own"]],
   ["/families", "Familias y alumnos", ["admin.people"]],
   ["/teachers", "Profesores", ["admin.people"]],
@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <aside className="border-b border-black/10 bg-white md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0 dark:border-white/10 dark:bg-white/5">
         <div className="flex items-center justify-between p-4 md:block">
           <div className="flex items-center gap-3 md:block">
-            <Link href="/"><Logo src={u.institute_logo} alt={u.institute_name} className="h-14 w-auto md:mb-3 md:h-auto md:w-32" /></Link>
+            <Link href="/dashboard"><Logo src={u.institute_logo} alt={u.institute_name} className="h-14 w-auto md:mb-3 md:h-auto md:w-32" /></Link>
             <div>
             <div className="font-bold">{u.institute_name}</div>
             <div className="text-xs opacity-60">{u.name} · {u.role_name}</div>

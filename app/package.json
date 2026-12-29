@@ -13,6 +13,7 @@
     "db:seed": "node --env-file-if-exists=.env.local db/seed.ts"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^3.0.1",
     "next": "16.5.3",
     "postgres": "^4.3.0",

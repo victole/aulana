@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Aulana">
+  <rect width="64" height="64" rx="16" fill="#4F46E5"/>
+  <path d="M32 14 L16 48 M32 14 L48 48" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M20 40 Q32 33 44 40" stroke="#34D3B0" stroke-width="6" stroke-linecap="round" fill="none"/>
+</svg>

@@ -24,7 +24,7 @@ export async function login(f: FormData) {
   const [u] = await sql`select id, password_hash from users where email = ${str(f, "email").toLowerCase()}`;
   if (!u || !checkPassword(str(f, "password"), u.password_hash)) redirect("/login?error=1");
   await startSession(u.id);
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function logout() {
