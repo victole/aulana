@@ -5,6 +5,7 @@ import { deleteDocument, saveCourse, uploadDocument } from "@/lib/actions";
 import { Help, Title } from "@/components/ui";
 import { getT } from "@/lib/i18n";
 import { CourseFields } from "@/components/course-fields";
+import { Form, SubmitButton } from "@/components/client";
 
 export default async function Course({ params }: PageProps<"/courses/[id]">) {
   const id = Number((await params).id);
@@ -43,7 +44,7 @@ export default async function Course({ params }: PageProps<"/courses/[id]">) {
               <span className="flex items-center gap-2 text-xs text-muted">
                 {t.date(d.created_at)}
                 {(admin || d.uploaded_by === u.id) && (
-                  <form action={deleteDocument}><input type="hidden" name="id" value={d.id} /><button className="text-alert">{t.common.delete}</button></form>
+                  <form action={deleteDocument}><input type="hidden" name="id" value={d.id} /><SubmitButton className="text-alert hover:underline" confirm={t.common.confirmDelete(d.title)}>{t.common.delete}</SubmitButton></form>
                 )}
               </span>
             </li>
@@ -89,21 +90,22 @@ export default async function Course({ params }: PageProps<"/courses/[id]">) {
           <h2 className="font-semibold md:col-span-3">{t.courses.edit}</h2>
           <input type="hidden" name="id" value={id} />
           <CourseFields teachers={teachers} c={c} />
-          <button className="btn md:col-span-3">{t.common.saveChanges}</button>
+          <SubmitButton className="btn md:col-span-3">{t.common.saveChanges}</SubmitButton>
         </form>
       )}
     </>
   );
 }
 
-function UploadForm({ courseId, kind, label, placeholder }: { courseId: number; kind: string; label: string; placeholder: string }) {
+async function UploadForm({ courseId, kind, label, placeholder }: { courseId: number; kind: string; label: string; placeholder: string }) {
+  const t = await getT();
   return (
-    <form action={uploadDocument} className="mt-3 flex flex-col gap-2 border-t border-line pt-3 md:flex-row">
+    <Form action={uploadDocument} tooBig={t.errors.fileTooBig} className="mt-3 flex flex-col gap-2 border-t border-line pt-3 md:flex-row">
       <input type="hidden" name="course_id" value={courseId} />
       <input type="hidden" name="kind" value={kind} />
       <input className="input" name="title" placeholder={placeholder} aria-label={placeholder} />
       <input className="input" name="file" type="file" required aria-label={label} accept="image/*,application/pdf,audio/*,.doc,.docx,.ppt,.pptx" />
-      <button className="btn shrink-0">{label}</button>
-    </form>
+      <SubmitButton className="btn shrink-0">{label}</SubmitButton>
+    </Form>
   );
 }

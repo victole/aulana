@@ -5,6 +5,7 @@ import { dismissOnboarding } from "@/lib/actions";
 import { mpEnabled } from "@/lib/integrations";
 import { Stat, Title, today } from "@/components/ui";
 import { getT } from "@/lib/i18n";
+import { SubmitButton } from "@/components/client";
 
 export default async function Home() {
   const [u, t] = await Promise.all([requireUser(), getT()]);
@@ -60,7 +61,7 @@ async function AdminHome({ instituteId, name, showGuide }: { instituteId: number
               <h2 className="text-xl">{t.dashboard.welcome(name)}</h2>
               <p className="text-sm text-muted">{t.dashboard.welcomeText}</p>
             </div>
-            <form action={dismissOnboarding}><button className="btn-ghost shrink-0">{t.dashboard.hideGuide}</button></form>
+            <form action={dismissOnboarding}><SubmitButton className="btn-ghost shrink-0">{t.dashboard.hideGuide}</SubmitButton></form>
           </div>
           <div role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount} aria-label={t.dashboard.welcomeText} className="mb-3 h-2 rounded-full bg-line"><div className="h-2 rounded-full bg-accent" style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
           <ol className="grid gap-2 md:grid-cols-2">

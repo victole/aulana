@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { createFamily } from "@/lib/actions";
 import { Help, Title, today } from "@/components/ui";
 import { getT } from "@/lib/i18n";
+import { SubmitButton } from "@/components/client";
 
 const MIN_SCORE = 0.4; // fuzzy-match threshold for search_score(), see db/schema.sql
 
@@ -41,7 +42,7 @@ export default async function Families({ searchParams }: PageProps<"/families">)
         <label className="block"><span className="label">{t.common.name}</span><input className="input" name="name" required placeholder={t.families.namePlaceholder} /></label>
         <label className="block"><span className="label">{t.families.whatsapp}</span><input className="input" name="phone" inputMode="tel" placeholder="5493811234567" /></label>
         <label className="block"><span className="label">{t.common.email}</span><input className="input" name="email" type="email" autoComplete="off" spellCheck={false} /></label>
-        <button className="btn md:col-span-3">{t.families.create}</button>
+        <SubmitButton className="btn md:col-span-3">{t.families.create}</SubmitButton>
       </form>
     </>
   );

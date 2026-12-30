@@ -4,6 +4,7 @@ import { deletePromotion, savePromotion, togglePromotion } from "@/lib/actions";
 import { Help, Title } from "@/components/ui";
 import { getT, type T } from "@/lib/i18n";
 import type { Promotion } from "@/lib/pricing";
+import { SubmitButton } from "@/components/client";
 
 function describe(p: Promotion, names: Map<string, string>, t: T) {
   const target = p.target_id ? names.get(`${p.scope[0]}${p.target_id}`) ?? null : null;
@@ -45,8 +46,8 @@ export default async function Promotions() {
               <div className="text-sm text-muted">{describe(p, names, t)}</div>
             </div>
             <div className="flex gap-2">
-              <form action={togglePromotion}><input type="hidden" name="id" value={p.id} /><button className="btn-ghost">{p.active ? t.promotions.pause : t.promotions.activate}</button></form>
-              <form action={deletePromotion}><input type="hidden" name="id" value={p.id} /><button className="btn-ghost text-alert">{t.common.delete}</button></form>
+              <form action={togglePromotion}><input type="hidden" name="id" value={p.id} /><SubmitButton className="btn-ghost">{p.active ? t.promotions.pause : t.promotions.activate}</SubmitButton></form>
+              <form action={deletePromotion}><input type="hidden" name="id" value={p.id} /><SubmitButton className="btn-ghost text-alert" confirm={t.common.confirmDelete(p.name)}>{t.common.delete}</SubmitButton></form>
             </div>
           </div>
         ))}
@@ -83,7 +84,7 @@ export default async function Promotions() {
           </select>
         </label>
         <label className="block"><span className="label">{t.promotions.value}</span><input className="input" type="number" name="value" min="0" required placeholder="20" /></label>
-        <button className="btn md:col-span-3">{t.promotions.create}</button>
+        <SubmitButton className="btn md:col-span-3">{t.promotions.create}</SubmitButton>
       </form>
     </>
   );

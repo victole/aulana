@@ -15,6 +15,10 @@ const num = (f: FormData, k: string) => Number(f.get(k) || 0);
 const optNum = (f: FormData, k: string) => (f.get(k) ? Number(f.get(k)) : null);
 const refresh = () => revalidatePath("/", "layout");
 
+/** Validation error returned (not thrown) so <Form> can show it on the field; thrown errors are redacted in production. */
+export type FormError = { field?: string; error: string };
+const isDuplicate = (e: unknown) => (e as { code?: string })?.code === "23505"; // Postgres unique_violation
+
 async function roleId(instituteId: number, key: string) {
   const [r] = await sql`select id from roles where institute_id = ${instituteId} and key = ${key}`;
   return r.id as number;
@@ -71,7 +75,7 @@ export async function saveInstitute(f: FormData) {
   if (dueDay < 1 || dueDay > 28) throw new Error("Due day must be between 1 and 28");
   if (!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(enrollmentDue)) throw new Error("Invalid enrollment due date (MM-DD)");
   const logo = f.get("logo") as File | null;
-  if (logo?.size && !logo.type.startsWith("image/")) throw new Error("The logo must be an image");
+  if (logo?.size && !logo.type.startsWith("image/")) return { field: "logo", error: (await getT()).errors.logoNotImage };
   const [{ logo_url: oldLogo }] = await sql`select logo_url from institutes where id = ${u.institute_id}`;
   await sql`update institutes set ${sql({
     name: str(f, "name"),
@@ -105,22 +109,28 @@ export async function saveCourse(f: FormData) {
   refresh();
 }
 
-async function createUser(instituteId: number, f: FormData, roleKey: string, familyId: number | null = null) {
-  const [row] = await sql`insert into users ${sql({
-    institute_id: instituteId,
-    name: str(f, "name"),
-    email: str(f, "email").toLowerCase(),
-    phone: str(f, "phone") || null,
-    password_hash: hashPassword(str(f, "password") || "demo1234"),
-    role_id: await roleId(instituteId, roleKey),
-    family_id: familyId,
-  })} returning id`;
-  return row.id as number;
+async function createUser(instituteId: number, f: FormData, roleKey: string, familyId: number | null = null): Promise<number | FormError> {
+  try {
+    const [row] = await sql`insert into users ${sql({
+      institute_id: instituteId,
+      name: str(f, "name"),
+      email: str(f, "email").toLowerCase(),
+      phone: str(f, "phone") || null,
+      password_hash: hashPassword(str(f, "password") || "demo1234"),
+      role_id: await roleId(instituteId, roleKey),
+      family_id: familyId,
+    })} returning id`;
+    return row.id as number;
+  } catch (e) {
+    if (isDuplicate(e)) return { field: "email", error: (await getT()).errors.emailTaken };
+    throw e;
+  }
 }
 
 export async function createTeacher(f: FormData) {
   const u = await requireUser("admin.people");
-  await createUser(u.institute_id, f, "teacher");
+  const r = await createUser(u.institute_id, f, "teacher");
+  if (typeof r !== "number") return r;
   refresh();
 }
 
@@ -140,7 +150,8 @@ async function ownFamily(instituteId: number, familyId: number) {
 export async function addParent(f: FormData) {
   const u = await requireUser("admin.people");
   await ownFamily(u.institute_id, num(f, "family_id"));
-  await createUser(u.institute_id, f, "parent", num(f, "family_id"));
+  const r = await createUser(u.institute_id, f, "parent", num(f, "family_id"));
+  if (typeof r !== "number") return r;
   refresh();
 }
 
@@ -149,6 +160,7 @@ export async function addStudent(f: FormData) {
   const familyId = num(f, "family_id");
   await ownFamily(u.institute_id, familyId);
   const userId = str(f, "email") ? await createUser(u.institute_id, f, "student") : null;
+  if (userId !== null && typeof userId !== "number") return userId;
   await sql`insert into students ${sql({
     institute_id: u.institute_id, family_id: familyId, course_id: optNum(f, "course_id"), user_id: userId,
     name: str(f, "name"), birthdate: str(f, "birthdate") || null,
@@ -277,7 +289,12 @@ export async function saveRole(f: FormData) {
 export async function createRole(f: FormData) {
   const u = await requireUser("admin.roles");
   const name = str(f, "name");
-  await sql`insert into roles ${sql({ institute_id: u.institute_id, key: name.toLowerCase().replace(/\W+/g, "-"), name, permissions: [] })}`;
+  try {
+    await sql`insert into roles ${sql({ institute_id: u.institute_id, key: name.toLowerCase().replace(/\W+/g, "-"), name, permissions: [] })}`;
+  } catch (e) {
+    if (isDuplicate(e)) return { field: "name", error: (await getT()).errors.roleExists };
+    throw e;
+  }
   refresh();
 }
 

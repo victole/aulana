@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { saveInstitute } from "@/lib/actions";
 import { Help, Logo, Title } from "@/components/ui";
 import { getT } from "@/lib/i18n";
+import { Form, SubmitButton } from "@/components/client";
 
 export default async function Settings({ searchParams }: PageProps<"/settings">) {
   const [u, t] = await Promise.all([requireUser("admin.settings"), getT()]);
@@ -20,7 +21,7 @@ export default async function Settings({ searchParams }: PageProps<"/settings">)
       </Help>
       {ok && <p className="card mb-4 border-accent text-sm">{t.settings.saved}</p>}
 
-      <form action={saveInstitute} className="space-y-4">
+      <Form action={saveInstitute} tooBig={t.errors.fileTooBig} className="space-y-4">
         <section className="card grid gap-3 md:grid-cols-2">
           <h2 className="font-semibold md:col-span-2">{t.settings.identity}</h2>
           <label className="block md:col-span-2"><span className="label">{t.settings.instituteName}</span><input className="input" name="name" required defaultValue={i.name} /></label>
@@ -52,8 +53,8 @@ export default async function Settings({ searchParams }: PageProps<"/settings">)
           <p className="text-muted">{t.settings.storageText(usage.files, used)}</p>
         </section>
 
-        <button className="btn">{t.settings.save}</button>
-      </form>
+        <SubmitButton className="btn">{t.settings.save}</SubmitButton>
+      </Form>
     </>
   );
 }

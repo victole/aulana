@@ -5,6 +5,7 @@ import { addParent, addStudent, markPaid, updateStudent } from "@/lib/actions";
 import { waLink } from "@/lib/integrations";
 import { ChargeStatus, Help, Title } from "@/components/ui";
 import { getT } from "@/lib/i18n";
+import { Form, SubmitButton } from "@/components/client";
 
 export default async function Family({ params }: PageProps<"/families/[id]">) {
   const [u, t] = await Promise.all([requireUser("admin.people"), getT()]);
@@ -45,14 +46,14 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
                       {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                     <label className="text-xs"><input type="checkbox" name="active" defaultChecked={s.active} /> {t.common.active}</label>
-                    <button className="btn-ghost">{t.common.save}</button>
+                    <SubmitButton className="btn-ghost">{t.common.save}</SubmitButton>
                   </form>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <form action={addStudent} className="mt-3 grid gap-2 border-t border-line pt-3 md:grid-cols-3">
+        <Form action={addStudent} className="mt-3 grid gap-2 border-t border-line pt-3 md:grid-cols-3">
           <input type="hidden" name="family_id" value={id} />
           <input className="input" name="name" required placeholder={t.families.studentNamePlaceholder} aria-label={t.families.studentNamePlaceholder} />
           <select className="input" name="course_id" required aria-label={t.common.course} defaultValue="">
@@ -62,8 +63,8 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
           <input className="input" name="birthdate" type="date" aria-label={t.families.birthdate} title={t.families.birthdate} />
           <input className="input" name="email" type="email" autoComplete="off" spellCheck={false} placeholder={t.families.portalEmail} aria-label={t.families.portalEmail} />
           <input className="input" name="password" autoComplete="off" placeholder={t.common.initialPasswordOptional} aria-label={t.common.initialPasswordOptional} />
-          <button className="btn">{t.families.addStudent}</button>
-        </form>
+          <SubmitButton className="btn">{t.families.addStudent}</SubmitButton>
+        </Form>
       </section>
 
       <section className="card mb-4">
@@ -72,13 +73,13 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
           {parents.map((p) => <li key={p.id}>{p.name} · <code>{p.email}</code> · {p.phone ?? ""}</li>)}
           {!parents.length && <li className="text-muted">{t.families.noParents}</li>}
         </ul>
-        <form action={addParent} className="mt-3 grid gap-2 border-t border-line pt-3 md:grid-cols-4">
+        <Form action={addParent} className="mt-3 grid gap-2 border-t border-line pt-3 md:grid-cols-4">
           <input type="hidden" name="family_id" value={id} />
           <input className="input" name="name" required placeholder={t.common.name} aria-label={t.common.name} />
           <input className="input" name="email" type="email" autoComplete="off" spellCheck={false} required placeholder={t.common.email} aria-label={t.common.email} />
           <input className="input" name="password" autoComplete="off" placeholder={t.common.initialPassword} aria-label={t.common.initialPassword} />
-          <button className="btn">{t.families.grantAccess}</button>
-        </form>
+          <SubmitButton className="btn">{t.families.grantAccess}</SubmitButton>
+        </Form>
       </section>
 
       <section className="card overflow-x-auto">
@@ -95,7 +96,7 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
                 <td><ChargeStatus status={c.status} due={c.due_date} /></td>
                 <td>
                   {c.status === "pending" && can(u, "admin.billing") && (
-                    <form action={markPaid}><input type="hidden" name="id" value={c.id} /><button className="btn-ghost">{t.families.paidCash}</button></form>
+                    <form action={markPaid}><input type="hidden" name="id" value={c.id} /><SubmitButton className="btn-ghost">{t.families.paidCash}</SubmitButton></form>
                   )}
                 </td>
               </tr>

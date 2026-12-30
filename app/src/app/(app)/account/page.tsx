@@ -4,6 +4,7 @@ import { payCharge } from "@/lib/actions";
 import { mpEnabled } from "@/lib/integrations";
 import { ChargeStatus, Help, Title } from "@/components/ui";
 import { getT } from "@/lib/i18n";
+import { SubmitButton } from "@/components/client";
 
 export default async function Account({ searchParams }: PageProps<"/account">) {
   const [u, t] = await Promise.all([requireUser("family.account"), getT()]);
@@ -42,7 +43,7 @@ export default async function Account({ searchParams }: PageProps<"/account">) {
             <div className="flex shrink-0 flex-col items-end gap-1">
               <div className="font-bold">{t.money(c.amount)}</div>
               {c.status === "pending"
-                ? <form action={payCharge}><input type="hidden" name="id" value={c.id} /><button className="btn">{demo ? t.account.simulate : t.account.pay}</button></form>
+                ? <form action={payCharge}><input type="hidden" name="id" value={c.id} /><SubmitButton className="btn">{demo ? t.account.simulate : t.account.pay}</SubmitButton></form>
                 : <ChargeStatus status={c.status} due={c.due_date} />}
             </div>
           </div>

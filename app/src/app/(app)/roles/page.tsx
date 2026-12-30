@@ -4,6 +4,7 @@ import { createRole, saveRole, setUserRole } from "@/lib/actions";
 import { PERMISSIONS } from "@/lib/permissions";
 import { Help, Title } from "@/components/ui";
 import { getT } from "@/lib/i18n";
+import { Form, SubmitButton } from "@/components/client";
 
 export default async function Roles() {
   const [u, t] = await Promise.all([requireUser("admin.roles"), getT()]);
@@ -27,14 +28,14 @@ export default async function Roles() {
                 <span>{t.perms[key]}</span>
               </label>
             ))}
-            <button className="btn-ghost">{t.roles.saveRole}</button>
+            <SubmitButton className="btn-ghost">{t.roles.saveRole}</SubmitButton>
           </form>
         ))}
       </div>
-      <form action={createRole} className="card mb-6 flex gap-2">
+      <Form action={createRole} className="card mb-6 flex flex-wrap gap-2">
         <input className="input" name="name" required placeholder={t.roles.newRolePlaceholder} aria-label={t.roles.newRolePlaceholder} />
-        <button className="btn shrink-0">{t.roles.createRole}</button>
-      </form>
+        <SubmitButton className="btn shrink-0">{t.roles.createRole}</SubmitButton>
+      </Form>
       <div className="card overflow-x-auto">
         <h2 className="mb-2 font-semibold">{t.roles.users}</h2>
         <table className="table">
@@ -48,7 +49,7 @@ export default async function Roles() {
                     <select className="input w-auto" name="role_id" aria-label={t.roles.title} defaultValue={x.role_id}>
                       {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                     </select>
-                    <button className="btn-ghost">{t.roles.change}</button>
+                    <SubmitButton className="btn-ghost">{t.roles.change}</SubmitButton>
                   </form>
                 </td>
               </tr>

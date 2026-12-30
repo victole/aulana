@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { generateCharges, markPaid } from "@/lib/actions";
 import { ChargeStatus, Help, Stat, Title, today } from "@/components/ui";
 import { getT } from "@/lib/i18n";
+import { SubmitButton } from "@/components/client";
 
 export default async function Charges({ searchParams }: PageProps<"/billing">) {
   const [u, t] = await Promise.all([requireUser("admin.billing"), getT()]);
@@ -36,13 +37,13 @@ export default async function Charges({ searchParams }: PageProps<"/billing">) {
           <input type="hidden" name="kind" value="monthly" />
           <label className="block grow"><span className="label">{t.billing.monthlyOf}</span><input className="input" type="month" name="period" required defaultValue={nextMonth} /></label>
           <label className="block"><span className="label">{t.common.due}</span><input className="input" type="date" name="due_date" /></label>
-          <button className="btn">{t.billing.generate}</button>
+          <SubmitButton className="btn">{t.billing.generate}</SubmitButton>
         </form>
         <form action={generateCharges} className="card flex flex-wrap items-end gap-2">
           <input type="hidden" name="kind" value="enrollment" />
           <label className="block grow"><span className="label">{t.billing.yearlyEnrollment}</span><input className="input" type="number" name="period" required defaultValue={now.getFullYear() + 1} min="2020" max="2100" /></label>
           <label className="block"><span className="label">{t.common.due}</span><input className="input" type="date" name="due_date" /></label>
-          <button className="btn">{t.billing.generate}</button>
+          <SubmitButton className="btn">{t.billing.generate}</SubmitButton>
         </form>
       </div>
 
@@ -73,7 +74,7 @@ export default async function Charges({ searchParams }: PageProps<"/billing">) {
                 <td>{t.kind[c.kind]}</td>
                 <td>{t.money(c.amount)}{c.discount > 0 && <div className="text-xs text-accent">-{t.money(c.discount)} {c.promo}</div>}</td>
                 <td><ChargeStatus status={c.status} due={c.due_date} />{c.payment_method && <div className="text-xs text-muted">{t.payment[c.payment_method] ?? c.payment_method}</div>}</td>
-                <td>{c.status === "pending" && <form action={markPaid}><input type="hidden" name="id" value={c.id} /><button className="btn-ghost">{t.billing.markPaid}</button></form>}</td>
+                <td>{c.status === "pending" && <form action={markPaid}><input type="hidden" name="id" value={c.id} /><SubmitButton className="btn-ghost">{t.billing.markPaid}</SubmitButton></form>}</td>
               </tr>
             ))}
           </tbody>

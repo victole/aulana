@@ -5,6 +5,7 @@ import { saveCourse } from "@/lib/actions";
 import { Help, Title } from "@/components/ui";
 import { getT } from "@/lib/i18n";
 import { CourseFields } from "@/components/course-fields";
+import { SubmitButton } from "@/components/client";
 
 export default async function Courses() {
   const [u, t] = await Promise.all([requireUser(["admin.courses", "classes.own"]), getT()]);
@@ -38,7 +39,7 @@ export default async function Courses() {
         <form action={saveCourse} className="card mt-6 grid gap-3 md:grid-cols-3">
           <h2 className="font-semibold md:col-span-3">{t.courses.newCourse}</h2>
           <CourseFields teachers={teachers} />
-          <button className="btn md:col-span-3">{t.courses.create}</button>
+          <SubmitButton className="btn md:col-span-3">{t.courses.create}</SubmitButton>
         </form>
       )}
     </>

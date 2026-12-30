@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { createTeacher } from "@/lib/actions";
 import { Help, Title } from "@/components/ui";
 import { getT } from "@/lib/i18n";
+import { Form, SubmitButton } from "@/components/client";
 
 export default async function Teachers() {
   const [u, t] = await Promise.all([requireUser("admin.people"), getT()]);
@@ -25,14 +26,14 @@ export default async function Teachers() {
           </tbody>
         </table>
       </div>
-      <form action={createTeacher} className="card grid gap-3 md:grid-cols-4">
+      <Form action={createTeacher} className="card grid gap-3 md:grid-cols-4">
         <h2 className="font-semibold md:col-span-4">{t.teachers.newTeacher}</h2>
         <input className="input" name="name" required placeholder={t.common.name} aria-label={t.common.name} />
         <input className="input" name="email" type="email" autoComplete="off" spellCheck={false} required placeholder={t.common.email} aria-label={t.common.email} />
         <input className="input" name="phone" placeholder={t.common.phone} aria-label={t.common.phone} />
         <input className="input" name="password" autoComplete="off" placeholder={t.teachers.passwordPlaceholder} aria-label={t.teachers.passwordPlaceholder} />
-        <button className="btn md:col-span-4">{t.teachers.create}</button>
-      </form>
+        <SubmitButton className="btn md:col-span-4">{t.teachers.create}</SubmitButton>
+      </Form>
     </>
   );
 }

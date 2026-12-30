@@ -4,6 +4,7 @@ import { sendNotification } from "@/lib/actions";
 import { waLink } from "@/lib/integrations";
 import { Help, Title } from "@/components/ui";
 import { getT } from "@/lib/i18n";
+import { SubmitButton } from "@/components/client";
 
 const STATUS_STYLE: Record<string, string> = {
   sent: "bg-accent/15 text-accent",
@@ -42,7 +43,7 @@ export default async function Notifications({ searchParams }: PageProps<"/notifi
           <span className="label">{t.common.message}</span>
           <textarea className="input" name="body" rows={4} required defaultValue={t.notifications.defaultBody} />
         </label>
-        <button className="btn">{t.notifications.send}</button>
+        <SubmitButton className="btn">{t.notifications.send}</SubmitButton>
       </form>
 
       <div className="card overflow-x-auto">

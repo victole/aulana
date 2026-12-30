@@ -3,6 +3,7 @@ import { goToInstitute, login } from "@/lib/actions";
 import { currentInstitute, tenantSlug } from "@/lib/auth";
 import { getT, type T } from "@/lib/i18n";
 import { LangSwitch, Logo } from "@/components/ui";
+import { SubmitButton } from "@/components/client";
 
 const DEMO = [
   ["admin", "directora@demo.com"],
@@ -33,7 +34,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
           <input className="input" id="password" name="password" type="password" required autoComplete="current-password" />
         </div>
         {error && <p role="alert" className="text-sm text-alert">{t.login.wrong}</p>}
-        <button className="btn w-full">{t.login.submit}</button>
+        <SubmitButton className="btn w-full">{t.login.submit}</SubmitButton>
       </form>
       {inst.slug === "demo" && (
         <div className="card text-sm">
@@ -62,7 +63,7 @@ function ChooseInstitute({ unknown, t }: { unknown: boolean; t: T }) {
           <span className="text-sm text-muted">.aulana.cloud</span>
         </div>
         {unknown && <p role="alert" className="text-sm text-alert">{t.login.unknown}</p>}
-        <button className="btn w-full">{t.login.continue}</button>
+        <SubmitButton className="btn w-full">{t.login.continue}</SubmitButton>
       </form>
     </main>
   );

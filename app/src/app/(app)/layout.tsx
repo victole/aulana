@@ -2,6 +2,7 @@ import Link from "next/link";
 import { can, requireUser } from "@/lib/auth";
 import { logout } from "@/lib/actions";
 import { LangSwitch, Logo } from "@/components/ui";
+import { NavLinks } from "@/components/client";
 import { getT, type Messages } from "@/lib/i18n";
 import type { Perm } from "@/lib/permissions";
 
@@ -20,7 +21,7 @@ const NAV: [string, keyof Messages["nav"], Perm[]][] = [
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const [u, t] = await Promise.all([requireUser(), getT()]);
-  const links = NAV.filter(([, , perms]) => !perms.length || can(u, perms)).map(([href, key]) => [href, t.nav[key]]);
+  const links = NAV.filter(([, , perms]) => !perms.length || can(u, perms)).map(([href, key]): [string, string] => [href, t.nav[key]]);
   if (u.student_course_id && can(u, "student.class")) links.push([`/courses/${u.student_course_id}`, t.nav.myCourse]);
 
   return (
@@ -41,11 +42,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:px-2">
-          {links.map(([href, label]) => (
-            <Link key={href} href={href} className="shrink-0 rounded-lg px-3 py-2 text-sm whitespace-nowrap hover:bg-wash">
-              {label}
-            </Link>
-          ))}
+          <NavLinks links={links} />
         </nav>
         <p className="hidden px-5 py-4 text-xs opacity-40 md:block">{t.common.poweredBy}</p>
       </aside>
