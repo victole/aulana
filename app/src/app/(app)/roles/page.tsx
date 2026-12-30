@@ -20,7 +20,7 @@ export default async function Roles() {
         {roles.map((r) => (
           <form key={r.id} action={saveRole} className="card space-y-2">
             <input type="hidden" name="id" value={r.id} />
-            <input className="input font-semibold" name="name" defaultValue={r.name} />
+            <input className="input font-semibold" name="name" defaultValue={r.name} aria-label={t.common.name} />
             {[...PERMISSIONS].map((key) => (
               <label key={key} className="flex items-start gap-2 text-sm">
                 <input type="checkbox" name={key} defaultChecked={r.permissions.includes(key)} className="mt-1" />
@@ -32,7 +32,7 @@ export default async function Roles() {
         ))}
       </div>
       <form action={createRole} className="card mb-6 flex gap-2">
-        <input className="input" name="name" required placeholder={t.roles.newRolePlaceholder} />
+        <input className="input" name="name" required placeholder={t.roles.newRolePlaceholder} aria-label={t.roles.newRolePlaceholder} />
         <button className="btn shrink-0">{t.roles.createRole}</button>
       </form>
       <div className="card overflow-x-auto">
@@ -45,7 +45,7 @@ export default async function Roles() {
                 <td>
                   <form action={setUserRole} className="flex gap-2">
                     <input type="hidden" name="user_id" value={x.id} />
-                    <select className="input w-auto" name="role_id" defaultValue={x.role_id}>
+                    <select className="input w-auto" name="role_id" aria-label={t.roles.title} defaultValue={x.role_id}>
                       {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                     </select>
                     <button className="btn-ghost">{t.roles.change}</button>

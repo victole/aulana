@@ -23,12 +23,12 @@ export default async function Settings({ searchParams }: PageProps<"/settings">)
       <form action={saveInstitute} className="space-y-4">
         <section className="card grid gap-3 md:grid-cols-2">
           <h2 className="font-semibold md:col-span-2">{t.settings.identity}</h2>
-          <div className="md:col-span-2"><label className="label">{t.settings.instituteName}</label><input className="input" name="name" required defaultValue={i.name} /></div>
+          <label className="block md:col-span-2"><span className="label">{t.settings.instituteName}</span><input className="input" name="name" required defaultValue={i.name} /></label>
           <div className="flex items-center gap-4 md:col-span-2">
             <Logo src={i.logo_url} alt={i.name} className="h-24 w-auto rounded" />
             <div className="grow space-y-2">
-              <label className="label">{t.settings.changeLogo}</label>
-              <input className="input" name="logo" type="file" accept="image/*" />
+              <label className="label" htmlFor="logo">{t.settings.changeLogo}</label>
+              <input className="input" id="logo" name="logo" type="file" accept="image/*" />
               {i.logo_url && <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="reset_logo" /> {t.settings.resetLogo}</label>}
             </div>
           </div>
@@ -36,15 +36,15 @@ export default async function Settings({ searchParams }: PageProps<"/settings">)
 
         <section className="card grid gap-3 md:grid-cols-3">
           <h2 className="font-semibold md:col-span-3">{t.settings.contact}</h2>
-          <div><label className="label">{t.settings.phoneWa}</label><input className="input" name="phone" inputMode="tel" defaultValue={i.phone ?? ""} /></div>
-          <div><label className="label">{t.common.email}</label><input className="input" name="email" type="email" defaultValue={i.email ?? ""} /></div>
-          <div><label className="label">{t.settings.address}</label><input className="input" name="address" defaultValue={i.address ?? ""} /></div>
+          <label className="block"><span className="label">{t.settings.phoneWa}</span><input className="input" name="phone" inputMode="tel" defaultValue={i.phone ?? ""} /></label>
+          <label className="block"><span className="label">{t.common.email}</span><input className="input" name="email" type="email" autoComplete="off" spellCheck={false} defaultValue={i.email ?? ""} /></label>
+          <label className="block"><span className="label">{t.settings.address}</span><input className="input" name="address" defaultValue={i.address ?? ""} /></label>
         </section>
 
         <section className="card grid gap-3 md:grid-cols-2">
           <h2 className="font-semibold md:col-span-2">{t.settings.billing}</h2>
-          <div><label className="label">{t.settings.dueDay}</label><input className="input" name="monthly_due_day" type="number" min="1" max="28" required defaultValue={i.monthly_due_day} /></div>
-          <div><label className="label">{t.settings.enrollmentDue}</label><input className="input" name="enrollment_due" required pattern="(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])" defaultValue={i.enrollment_due} placeholder="03-01" /></div>
+          <label className="block"><span className="label">{t.settings.dueDay}</span><input className="input" name="monthly_due_day" type="number" min="1" max="28" required defaultValue={i.monthly_due_day} /></label>
+          <label className="block"><span className="label">{t.settings.enrollmentDue}</span><input className="input" name="enrollment_due" required pattern="(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])" defaultValue={i.enrollment_due} placeholder="03-01" /></label>
         </section>
 
         <section className="card text-sm">

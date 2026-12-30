@@ -25,6 +25,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="md:flex">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-md focus:bg-ink focus:px-3 focus:py-2 focus:text-paper">{t.common.skipToContent}</a>
       <aside className="border-b border-line bg-surface md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center justify-between p-4 md:block">
           <div className="flex items-center gap-3 md:block">
@@ -35,7 +36,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             </div>
           </div>
           <div className="flex items-center gap-3 md:mt-2">
-            <form action={logout}><button className="text-xs underline text-muted">{t.nav.logout}</button></form>
+            <form action={logout}><button className="py-1 text-xs text-muted underline hover:text-ink">{t.nav.logout}</button></form>
             <LangSwitch />
           </div>
         </div>
@@ -48,7 +49,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </nav>
         <p className="hidden px-5 py-4 text-xs opacity-40 md:block">{t.common.poweredBy}</p>
       </aside>
-      <main className="mx-auto w-full max-w-5xl p-4 md:p-8">{children}</main>
+      <main id="main" className="mx-auto w-full max-w-5xl p-4 md:p-8">{children}</main>
     </div>
   );
 }

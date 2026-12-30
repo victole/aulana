@@ -55,34 +55,34 @@ export default async function Promotions() {
 
       <form action={savePromotion} className="card grid gap-3 md:grid-cols-3">
         <h2 className="font-semibold md:col-span-3">{t.promotions.newPromotion}</h2>
-        <div className="md:col-span-3"><label className="label">{t.common.name}</label><input className="input" name="name" required placeholder={t.promotions.namePlaceholder} /></div>
-        <div className="md:col-span-3">
-          <label className="label">{t.promotions.target}</label>
+        <label className="block md:col-span-3"><span className="label">{t.common.name}</span><input className="input" name="name" required placeholder={t.promotions.namePlaceholder} /></label>
+        <label className="block md:col-span-3">
+          <span className="label">{t.promotions.target}</span>
           <select className="input" name="target" defaultValue="">
             <option value="">{t.promotions.allFamilies}</option>
             <optgroup label={t.promotions.oneFamily}>{families.map((x) => <option key={`f${x.id}`} value={`family:${x.id}`}>{x.name}</option>)}</optgroup>
             <optgroup label={t.promotions.oneCourse}>{courses.map((x) => <option key={`c${x.id}`} value={`course:${x.id}`}>{x.name}</option>)}</optgroup>
             <optgroup label={t.promotions.oneStudent}>{students.map((x) => <option key={`s${x.id}`} value={`student:${x.id}`}>{x.name}</option>)}</optgroup>
           </select>
-        </div>
-        <div><label className="label">{t.promotions.minSiblings}</label><input className="input" type="number" name="min_siblings" min="1" defaultValue="1" /></div>
-        <div><label className="label">{t.promotions.fromPosition}</label><input className="input" type="number" name="from_position" min="1" defaultValue="1" /></div>
-        <div>
-          <label className="label">{t.promotions.appliesTo}</label>
+        </label>
+        <label className="block"><span className="label">{t.promotions.minSiblings}</span><input className="input" type="number" name="min_siblings" min="1" defaultValue="1" /></label>
+        <label className="block"><span className="label">{t.promotions.fromPosition}</span><input className="input" type="number" name="from_position" min="1" defaultValue="1" /></label>
+        <label className="block">
+          <span className="label">{t.promotions.appliesTo}</span>
           <select className="input" name="applies_to" defaultValue="monthly">
             <option value="monthly">{t.promotions.monthly}</option>
             <option value="enrollment">{t.promotions.enrollment}</option>
             <option value="both">{t.promotions.both}</option>
           </select>
-        </div>
-        <div>
-          <label className="label">{t.promotions.type}</label>
+        </label>
+        <label className="block">
+          <span className="label">{t.promotions.type}</span>
           <select className="input" name="discount_type" defaultValue="percent">
             <option value="percent">{t.promotions.percent}</option>
             <option value="fixed">{t.promotions.fixed}</option>
           </select>
-        </div>
-        <div><label className="label">{t.promotions.value}</label><input className="input" type="number" name="value" min="0" required placeholder="20" /></div>
+        </label>
+        <label className="block"><span className="label">{t.promotions.value}</span><input className="input" type="number" name="value" min="0" required placeholder="20" /></label>
         <button className="btn md:col-span-3">{t.promotions.create}</button>
       </form>
     </>

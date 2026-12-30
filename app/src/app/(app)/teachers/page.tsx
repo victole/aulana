@@ -27,10 +27,10 @@ export default async function Teachers() {
       </div>
       <form action={createTeacher} className="card grid gap-3 md:grid-cols-4">
         <h2 className="font-semibold md:col-span-4">{t.teachers.newTeacher}</h2>
-        <input className="input" name="name" required placeholder={t.common.name} />
-        <input className="input" name="email" type="email" required placeholder={t.common.email} />
-        <input className="input" name="phone" placeholder={t.common.phone} />
-        <input className="input" name="password" placeholder={t.teachers.passwordPlaceholder} />
+        <input className="input" name="name" required placeholder={t.common.name} aria-label={t.common.name} />
+        <input className="input" name="email" type="email" autoComplete="off" spellCheck={false} required placeholder={t.common.email} aria-label={t.common.email} />
+        <input className="input" name="phone" placeholder={t.common.phone} aria-label={t.common.phone} />
+        <input className="input" name="password" autoComplete="off" placeholder={t.teachers.passwordPlaceholder} aria-label={t.teachers.passwordPlaceholder} />
         <button className="btn md:col-span-4">{t.teachers.create}</button>
       </form>
     </>

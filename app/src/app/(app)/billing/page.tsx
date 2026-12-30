@@ -34,14 +34,14 @@ export default async function Charges({ searchParams }: PageProps<"/billing">) {
       <div className="mb-6 grid gap-3 md:grid-cols-2">
         <form action={generateCharges} className="card flex flex-wrap items-end gap-2">
           <input type="hidden" name="kind" value="monthly" />
-          <div className="grow"><label className="label">{t.billing.monthlyOf}</label><input className="input" type="month" name="period" required defaultValue={nextMonth} /></div>
-          <div><label className="label">{t.common.due}</label><input className="input" type="date" name="due_date" /></div>
+          <label className="block grow"><span className="label">{t.billing.monthlyOf}</span><input className="input" type="month" name="period" required defaultValue={nextMonth} /></label>
+          <label className="block"><span className="label">{t.common.due}</span><input className="input" type="date" name="due_date" /></label>
           <button className="btn">{t.billing.generate}</button>
         </form>
         <form action={generateCharges} className="card flex flex-wrap items-end gap-2">
           <input type="hidden" name="kind" value="enrollment" />
-          <div className="grow"><label className="label">{t.billing.yearlyEnrollment}</label><input className="input" type="number" name="period" required defaultValue={now.getFullYear() + 1} min="2020" max="2100" /></div>
-          <div><label className="label">{t.common.due}</label><input className="input" type="date" name="due_date" /></div>
+          <label className="block grow"><span className="label">{t.billing.yearlyEnrollment}</span><input className="input" type="number" name="period" required defaultValue={now.getFullYear() + 1} min="2020" max="2100" /></label>
+          <label className="block"><span className="label">{t.common.due}</span><input className="input" type="date" name="due_date" /></label>
           <button className="btn">{t.billing.generate}</button>
         </form>
       </div>

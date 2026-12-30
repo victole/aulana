@@ -48,7 +48,7 @@ export async function LangSwitch({ className = "" }: { className?: string }) {
     <form action={setLocale} className={`flex items-center gap-1 text-xs ${className}`} aria-label={t.common.language}>
       {LOCALES.map((l) => (
         <button key={l} name="lang" value={l} aria-pressed={t.locale === l}
-          className={`rounded-sm px-1.5 py-0.5 uppercase ${t.locale === l ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+          className={`min-h-6 min-w-6 rounded-sm px-1.5 py-1 uppercase ${t.locale === l ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
           {l}
         </button>
       ))}

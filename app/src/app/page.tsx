@@ -11,10 +11,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.landing.metaTitle, description: t.landing.metaDescription };
 }
 
-function Shot({ src, alt, width, height, caption, className = "" }: { src: string; alt: string; width: number; height: number; caption: string; className?: string }) {
+function Shot({ src, alt, width, height, caption, className = "", priority }: { src: string; alt: string; width: number; height: number; caption: string; className?: string; priority?: boolean }) {
   return (
     <figure className={className}>
-      <Image src={src} alt={alt} width={width} height={height} className="h-auto w-full rounded-md border border-line" />
+      <Image src={src} alt={alt} width={width} height={height} {...(priority && { loading: "eager", fetchPriority: "high" })} className="h-auto w-full rounded-md border border-line" />
       <figcaption className="mt-2 text-xs text-muted">{caption}</figcaption>
     </figure>
   );
@@ -54,7 +54,7 @@ export default async function Landing() {
           </p>
         </div>
         <Shot
-          className="md:col-span-4 md:col-start-9 md:mt-24"
+          className="md:col-span-4 md:col-start-9 md:mt-24" priority
           src={L.images.account} width={780} height={1500}
           alt={L.shotAccountAlt}
           caption={L.shotAccountCaption}

@@ -30,18 +30,18 @@ export default async function Notifications({ searchParams }: PageProps<"/notifi
       {sent && <p className="card mb-4 border-accent text-sm">{t.notifications.sent(String(sent))}</p>}
 
       <form action={sendNotification} className="card mb-6 space-y-3">
-        <div>
-          <label className="label">{t.notifications.audience}</label>
+        <label className="block">
+          <span className="label">{t.notifications.audience}</span>
           <select className="input" name="audience" defaultValue="all">
             <option value="all">{t.notifications.all}</option>
             <option value="debtors">{t.notifications.debtors}</option>
             {courses.map((c) => <option key={c.id} value={`course:${c.id}`}>{t.notifications.courseFamilies(c.name)}</option>)}
           </select>
-        </div>
-        <div>
-          <label className="label">{t.common.message}</label>
+        </label>
+        <label className="block">
+          <span className="label">{t.common.message}</span>
           <textarea className="input" name="body" rows={4} required defaultValue={t.notifications.defaultBody} />
-        </div>
+        </label>
         <button className="btn">{t.notifications.send}</button>
       </form>
 

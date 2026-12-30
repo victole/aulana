@@ -29,7 +29,7 @@ export default async function Families({ searchParams }: PageProps<"/families">)
         <div className="flex gap-1">{tab("families", t.families.tabFamilies)}{tab("students", t.families.tabStudents)}</div>
         <form className="flex grow gap-2">
           <input type="hidden" name="view" value={view} />
-          <input className="input" name="q" defaultValue={q} placeholder={view === "students" ? t.families.searchStudents : t.families.searchFamilies} />
+          <input className="input" name="q" defaultValue={q} placeholder={view === "students" ? t.families.searchStudents : t.families.searchFamilies} aria-label={view === "students" ? t.families.searchStudents : t.families.searchFamilies} />
           <button className="btn-ghost">{t.common.search}</button>
           {q && <Link href={`/families?view=${view}`} className="btn-ghost">{t.common.clear}</Link>}
         </form>
@@ -38,9 +38,9 @@ export default async function Families({ searchParams }: PageProps<"/families">)
 
       <form action={createFamily} className="card mt-6 grid gap-3 md:grid-cols-3">
         <h2 className="font-semibold md:col-span-3">{t.families.newFamily}</h2>
-        <div><label className="label">{t.common.name}</label><input className="input" name="name" required placeholder={t.families.namePlaceholder} /></div>
-        <div><label className="label">{t.families.whatsapp}</label><input className="input" name="phone" inputMode="tel" placeholder="5493811234567" /></div>
-        <div><label className="label">{t.common.email}</label><input className="input" name="email" type="email" /></div>
+        <label className="block"><span className="label">{t.common.name}</span><input className="input" name="name" required placeholder={t.families.namePlaceholder} /></label>
+        <label className="block"><span className="label">{t.families.whatsapp}</span><input className="input" name="phone" inputMode="tel" placeholder="5493811234567" /></label>
+        <label className="block"><span className="label">{t.common.email}</span><input className="input" name="email" type="email" autoComplete="off" spellCheck={false} /></label>
         <button className="btn md:col-span-3">{t.families.create}</button>
       </form>
     </>

@@ -101,8 +101,8 @@ function UploadForm({ courseId, kind, label, placeholder }: { courseId: number; 
     <form action={uploadDocument} className="mt-3 flex flex-col gap-2 border-t border-line pt-3 md:flex-row">
       <input type="hidden" name="course_id" value={courseId} />
       <input type="hidden" name="kind" value={kind} />
-      <input className="input" name="title" placeholder={placeholder} />
-      <input className="input" name="file" type="file" required accept="image/*,application/pdf,audio/*,.doc,.docx,.ppt,.pptx" />
+      <input className="input" name="title" placeholder={placeholder} aria-label={placeholder} />
+      <input className="input" name="file" type="file" required aria-label={label} accept="image/*,application/pdf,audio/*,.doc,.docx,.ppt,.pptx" />
       <button className="btn shrink-0">{label}</button>
     </form>
   );

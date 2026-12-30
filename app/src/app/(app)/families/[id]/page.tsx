@@ -40,7 +40,7 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
                 <td>
                   <form action={updateStudent} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="id" value={s.id} />
-                    <select className="input w-auto" name="course_id" defaultValue={s.course_id ?? ""}>
+                    <select className="input w-auto" name="course_id" aria-label={t.common.course} defaultValue={s.course_id ?? ""}>
                       <option value="">{t.families.noCourse}</option>
                       {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
@@ -54,14 +54,14 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
         </table>
         <form action={addStudent} className="mt-3 grid gap-2 border-t border-line pt-3 md:grid-cols-3">
           <input type="hidden" name="family_id" value={id} />
-          <input className="input" name="name" required placeholder={t.families.studentNamePlaceholder} />
-          <select className="input" name="course_id" required defaultValue="">
+          <input className="input" name="name" required placeholder={t.families.studentNamePlaceholder} aria-label={t.families.studentNamePlaceholder} />
+          <select className="input" name="course_id" required aria-label={t.common.course} defaultValue="">
             <option value="" disabled>{t.families.coursePick}</option>
             {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <input className="input" name="birthdate" type="date" title={t.families.birthdate} />
-          <input className="input" name="email" type="email" placeholder={t.families.portalEmail} />
-          <input className="input" name="password" placeholder={t.common.initialPasswordOptional} />
+          <input className="input" name="birthdate" type="date" aria-label={t.families.birthdate} title={t.families.birthdate} />
+          <input className="input" name="email" type="email" autoComplete="off" spellCheck={false} placeholder={t.families.portalEmail} aria-label={t.families.portalEmail} />
+          <input className="input" name="password" autoComplete="off" placeholder={t.common.initialPasswordOptional} aria-label={t.common.initialPasswordOptional} />
           <button className="btn">{t.families.addStudent}</button>
         </form>
       </section>
@@ -74,9 +74,9 @@ export default async function Family({ params }: PageProps<"/families/[id]">) {
         </ul>
         <form action={addParent} className="mt-3 grid gap-2 border-t border-line pt-3 md:grid-cols-4">
           <input type="hidden" name="family_id" value={id} />
-          <input className="input" name="name" required placeholder={t.common.name} />
-          <input className="input" name="email" type="email" required placeholder={t.common.email} />
-          <input className="input" name="password" placeholder={t.common.initialPassword} />
+          <input className="input" name="name" required placeholder={t.common.name} aria-label={t.common.name} />
+          <input className="input" name="email" type="email" autoComplete="off" spellCheck={false} required placeholder={t.common.email} aria-label={t.common.email} />
+          <input className="input" name="password" autoComplete="off" placeholder={t.common.initialPassword} aria-label={t.common.initialPassword} />
           <button className="btn">{t.families.grantAccess}</button>
         </form>
       </section>

@@ -32,7 +32,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
           <label className="label" htmlFor="password">{t.login.password}</label>
           <input className="input" id="password" name="password" type="password" required autoComplete="current-password" />
         </div>
-        {error && <p className="text-sm text-alert">{t.login.wrong}</p>}
+        {error && <p role="alert" className="text-sm text-alert">{t.login.wrong}</p>}
         <button className="btn w-full">{t.login.submit}</button>
       </form>
       {inst.slug === "demo" && (
@@ -61,7 +61,7 @@ function ChooseInstitute({ unknown, t }: { unknown: boolean; t: T }) {
           <input className="input" id="slug" name="slug" required placeholder={t.login.slugPlaceholder} autoCapitalize="none" autoCorrect="off" />
           <span className="text-sm text-muted">.aulana.cloud</span>
         </div>
-        {unknown && <p className="text-sm text-alert">{t.login.unknown}</p>}
+        {unknown && <p role="alert" className="text-sm text-alert">{t.login.unknown}</p>}
         <button className="btn w-full">{t.login.continue}</button>
       </form>
     </main>

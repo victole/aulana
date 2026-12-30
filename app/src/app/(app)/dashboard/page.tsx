@@ -62,13 +62,13 @@ async function AdminHome({ instituteId, name, showGuide }: { instituteId: number
             </div>
             <form action={dismissOnboarding}><button className="btn-ghost shrink-0">{t.dashboard.hideGuide}</button></form>
           </div>
-          <div className="mb-3 h-2 rounded-full bg-line"><div className="h-2 rounded-full bg-accent" style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
+          <div role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount} aria-label={t.dashboard.welcomeText} className="mb-3 h-2 rounded-full bg-line"><div className="h-2 rounded-full bg-accent" style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
           <ol className="grid gap-2 md:grid-cols-2">
             {steps.map((st, i) => (
               <li key={st.href}>
                 <Link href={st.href} className="flex gap-3 rounded-lg border border-line p-3 hover:border-accent">
                   <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${st.done ? "bg-accent text-paper" : "bg-line"}`}>
-                    {st.done ? "✓" : i + 1}
+                    {st.done ? <span aria-label={t.common.done}>✓</span> : i + 1}
                   </span>
                   <span>
                     <span className="block text-sm font-semibold">{st.title}</span>

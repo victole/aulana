@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { Fraunces, Public_Sans } from "next/font/google";
 import "./globals.css";
@@ -7,6 +7,13 @@ import { getLocale, getT } from "@/lib/i18n";
 
 const display = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], weight: ["600", "700"] });
 const body = Public_Sans({ variable: "--font-public-sans", subsets: ["latin"], weight: ["400", "500", "600"] });
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f1e8" }, // --paper
+    { media: "(prefers-color-scheme: dark)", color: "#15140f" },
+  ],
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const [inst, t] = await Promise.all([currentInstitute(), getT()]);
