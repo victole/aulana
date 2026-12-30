@@ -21,7 +21,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-4">
       <LangSwitch className="self-end" />
       <div className="flex flex-col items-center gap-3 text-center">
-        <Logo src={inst.logo_url} alt={inst.name} className="w-40" />
+        <Logo src={inst.logo_url} alt={inst.name} className="h-44 w-40" />
         <p className="text-sm text-muted">{t.login.prompt}</p>
       </div>
       <form action={login} className="card space-y-3">

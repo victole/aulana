@@ -26,7 +26,7 @@ export default async function Settings({ searchParams }: PageProps<"/settings">)
           <h2 className="font-semibold md:col-span-2">{t.settings.identity}</h2>
           <label className="block md:col-span-2"><span className="label">{t.settings.instituteName}</span><input className="input" name="name" required defaultValue={i.name} /></label>
           <div className="flex items-center gap-4 md:col-span-2">
-            <Logo src={i.logo_url} alt={i.name} className="h-24 w-auto rounded" />
+            <Logo src={i.logo_url} alt={i.name} className="h-24 w-24 shrink-0 rounded" />
             <div className="grow space-y-2">
               <label className="label" htmlFor="logo">{t.settings.changeLogo}</label>
               <input className="input" id="logo" name="logo" type="file" accept="image/*" />

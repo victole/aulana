@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <aside className="border-b border-line bg-surface md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center justify-between p-4 md:block">
           <div className="flex items-center gap-3 md:block">
-            <Link href="/dashboard"><Logo src={u.institute_logo} alt={u.institute_name} className="h-14 w-auto md:mb-3 md:h-auto md:w-32" /></Link>
+            <Link href="/dashboard"><Logo src={u.institute_logo} alt={u.institute_name} className="h-14 w-12 object-left md:mb-3 md:h-36 md:w-32" /></Link>
             <div>
             <div className="font-bold">{u.institute_name}</div>
             <div className="text-xs text-muted">{u.name} · {u.role_name}</div>

@@ -66,7 +66,8 @@ export function Mark({ className }: { className?: string }) {
   );
 }
 
-/** Institute logo (uploaded in Settings); without one, the Aulana wordmark. */
+/** Institute logo (uploaded in Settings); without one, the Aulana wordmark.
+ *  Callers give a fixed box (w-* and h-*) so the layout never shifts; any aspect ratio fits inside it. */
 export function Logo({ src, alt, className }: { src?: string | null; alt: string; className?: string }) {
   if (!src)
     return (
@@ -75,6 +76,6 @@ export function Logo({ src, alt, className }: { src?: string | null; alt: string
       </span>
     );
   // eslint-disable-next-line @next/next/no-img-element -- arbitrary URL (/files route); next/image would need remotePatterns
-  return <img src={src} alt={alt} className={className} />;
+  return <img src={src} alt={alt} className={`object-contain ${className}`} />;
 }
 
